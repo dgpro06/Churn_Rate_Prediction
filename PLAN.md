@@ -97,16 +97,18 @@ is realistic, or stretch it to match the 7-week course schedule.
 
 ## Phase 6 — API & demo (Week 6, part 2)
 
-- [ ] `app/schemas.py` — Pydantic request/response, validation (ranges, allowed values after normalisation, nulls allowed)
-- [ ] `app/predictor.py` — load model once at startup, clear error if missing
-- [ ] `app/main.py` — `/`, `/health`, `/model-info`, `/predict`, `/predict/batch`, `/docs`
-- [ ] Risk level + suggested action (bands from metadata; refined by top factor)
-- [ ] `app/templates/index.html` + `static/style.css` + `static/app.js` — two-column form/result card,
+- [x] `app/schemas.py` — Pydantic request/response, validation (ranges, allowed values after normalisation, nulls allowed)
+- [x] `app/predictor.py` — load model once at startup, clear error if missing
+- [x] `app/main.py` — `/`, `/health`, `/model-info`, `/predict`, `/predict/batch`, `/docs`
+- [x] Risk level + suggested action (bands from metadata; refined by top factor)
+- [x] `app/templates/index.html` + `static/style.css` + `static/app.js` — two-column form/result card,
       grouped inputs, example buttons, "Model report" tab, footer, offline (no CDN), distinctive design
-- [ ] `app/static/examples.json` — one real HIGH churner + one real LOW non-churner from the test set
-- [ ] `tests/test_api.py` — health, valid predict, invalid predict (422), batch
-- [ ] `postman/churn_api.postman_collection.json` — 6 requests with `{{base_url}}` and tests
-- **Checkpoint:** live demo run-through; you take screenshots (form, result, /docs, Postman)
+- [x] `app/static/examples.json` — one real HIGH churner + one real LOW non-churner from the test set
+- [x] `tests/test_api.py` — health, valid predict, invalid predict (422), batch
+- [x] `postman/churn_api.postman_collection.json` — 6 requests with `{{base_url}}` and tests
+- [x] Screenshots of form, result cards, model report and Swagger in `docs/screenshots/` (headless Chrome)
+- [ ] Postman app screenshot — team (needs the Postman desktop app)
+- **Checkpoint:** live demo run-through
 
 ## Phase 7 — Documentation & report (Week 7)
 

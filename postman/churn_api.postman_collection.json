@@ -1,0 +1,258 @@
+{
+  "info": {
+    "name": "CSE440 · Customer Churn Prediction API",
+    "description": "Requests for the churn prediction demo API. Start the API with `uvicorn app.main:app` and run the collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Is the API up and the model loaded?"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"model loaded\", () => pm.expect(pm.response.json().model_loaded).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Model info",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/model-info",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "model-info"
+          ]
+        },
+        "description": "Chosen model, threshold, test metrics, comparison table and allowed input values."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"has model name and test metrics\", () => { pm.expect(b.model_name).to.be.a(\"string\"); pm.expect(b.test_metrics.recall).to.be.within(0, 1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predict — high risk",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "Real test-set customer who churned (new customer with a complaint).",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"CustomerID\": 53672,\n  \"Tenure\": 1,\n  \"CityTier\": 3,\n  \"WarehouseToHome\": 25,\n  \"HourSpendOnApp\": 4,\n  \"NumberOfDeviceRegistered\": 4,\n  \"SatisfactionScore\": 3,\n  \"NumberOfAddress\": 2,\n  \"Complain\": 1,\n  \"OrderAmountHikeFromlastYear\": 19,\n  \"CouponUsed\": 4,\n  \"OrderCount\": 4,\n  \"DaySinceLastOrder\": 3,\n  \"CashbackAmount\": 171.14,\n  \"PreferredLoginDevice\": \"Computer\",\n  \"PreferredPaymentMode\": \"E wallet\",\n  \"Gender\": \"Female\",\n  \"PreferedOrderCat\": \"Laptop & Accessory\",\n  \"MaritalStatus\": \"Divorced\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"churn_probability is between 0 and 1\", () => { pm.expect(b.churn_probability).to.be.within(0, 1); });",
+              "pm.test(\"returns 3 top factors\", () => pm.expect(b.top_factors).to.have.lengthOf(3));",
+              "pm.test(\"has risk level and suggested action\", () => { pm.expect([\"LOW\",\"MEDIUM\",\"HIGH\"]).to.include(b.risk_level); pm.expect(b.suggested_action).to.be.a(\"string\"); });",
+              "pm.test(\"risk level is HIGH\", () => pm.expect(b.risk_level).to.eql(\"HIGH\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predict — low risk",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "Real test-set customer who stayed.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"CustomerID\": 53292,\n  \"Tenure\": 14,\n  \"CityTier\": 1,\n  \"WarehouseToHome\": 23,\n  \"HourSpendOnApp\": 3,\n  \"NumberOfDeviceRegistered\": 5,\n  \"SatisfactionScore\": 3,\n  \"NumberOfAddress\": 8,\n  \"Complain\": 0,\n  \"OrderAmountHikeFromlastYear\": 15,\n  \"CouponUsed\": 2,\n  \"OrderCount\": 2,\n  \"DaySinceLastOrder\": 1,\n  \"CashbackAmount\": 175.94,\n  \"PreferredLoginDevice\": \"Computer\",\n  \"PreferredPaymentMode\": \"Credit Card\",\n  \"Gender\": \"Male\",\n  \"PreferedOrderCat\": \"Laptop & Accessory\",\n  \"MaritalStatus\": \"Single\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"churn_probability is between 0 and 1\", () => { pm.expect(b.churn_probability).to.be.within(0, 1); });",
+              "pm.test(\"returns 3 top factors\", () => pm.expect(b.top_factors).to.have.lengthOf(3));",
+              "pm.test(\"has risk level and suggested action\", () => { pm.expect([\"LOW\",\"MEDIUM\",\"HIGH\"]).to.include(b.risk_level); pm.expect(b.suggested_action).to.be.a(\"string\"); });",
+              "pm.test(\"risk level is LOW\", () => pm.expect(b.risk_level).to.eql(\"LOW\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predict — invalid input (expect 422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "CityTier 4, unknown payment method and satisfaction 9 are rejected with clear messages.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"CustomerID\": 53672,\n  \"Tenure\": 1,\n  \"CityTier\": 4,\n  \"WarehouseToHome\": 25,\n  \"HourSpendOnApp\": 4,\n  \"NumberOfDeviceRegistered\": 4,\n  \"SatisfactionScore\": 9,\n  \"NumberOfAddress\": 2,\n  \"Complain\": 1,\n  \"OrderAmountHikeFromlastYear\": 19,\n  \"CouponUsed\": 4,\n  \"OrderCount\": 4,\n  \"DaySinceLastOrder\": 3,\n  \"CashbackAmount\": 171.14,\n  \"PreferredLoginDevice\": \"Computer\",\n  \"PreferredPaymentMode\": \"Bitcoin\",\n  \"Gender\": \"Female\",\n  \"PreferedOrderCat\": \"Laptop & Accessory\",\n  \"MaritalStatus\": \"Divorced\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", () => pm.response.to.have.status(422));",
+              "const b = pm.response.json();",
+              "pm.test(\"explains each bad field\", () => { const f = b.details.map(d => d.field); pm.expect(f).to.include.members([\"CityTier\",\"PreferredPaymentMode\",\"SatisfactionScore\"]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Batch predict",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict/batch",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict",
+            "batch"
+          ]
+        },
+        "description": "Several customers in one call.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customers\": [\n    {\n      \"CustomerID\": 53672,\n      \"Tenure\": 1,\n      \"CityTier\": 3,\n      \"WarehouseToHome\": 25,\n      \"HourSpendOnApp\": 4,\n      \"NumberOfDeviceRegistered\": 4,\n      \"SatisfactionScore\": 3,\n      \"NumberOfAddress\": 2,\n      \"Complain\": 1,\n      \"OrderAmountHikeFromlastYear\": 19,\n      \"CouponUsed\": 4,\n      \"OrderCount\": 4,\n      \"DaySinceLastOrder\": 3,\n      \"CashbackAmount\": 171.14,\n      \"PreferredLoginDevice\": \"Computer\",\n      \"PreferredPaymentMode\": \"E wallet\",\n      \"Gender\": \"Female\",\n      \"PreferedOrderCat\": \"Laptop & Accessory\",\n      \"MaritalStatus\": \"Divorced\"\n    },\n    {\n      \"CustomerID\": 53292,\n      \"Tenure\": 14,\n      \"CityTier\": 1,\n      \"WarehouseToHome\": 23,\n      \"HourSpendOnApp\": 3,\n      \"NumberOfDeviceRegistered\": 5,\n      \"SatisfactionScore\": 3,\n      \"NumberOfAddress\": 8,\n      \"Complain\": 0,\n      \"OrderAmountHikeFromlastYear\": 15,\n      \"CouponUsed\": 2,\n      \"OrderCount\": 2,\n      \"DaySinceLastOrder\": 1,\n      \"CashbackAmount\": 175.94,\n      \"PreferredLoginDevice\": \"Computer\",\n      \"PreferredPaymentMode\": \"Credit Card\",\n      \"Gender\": \"Male\",\n      \"PreferedOrderCat\": \"Laptop & Accessory\",\n      \"MaritalStatus\": \"Single\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"two predictions\", () => pm.expect(b.count).to.eql(2));",
+              "pm.test(\"all probabilities between 0 and 1\", () => b.predictions.forEach(p => pm.expect(p.churn_probability).to.be.within(0, 1)));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    }
+  ]
+}

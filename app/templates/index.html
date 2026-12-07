@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <div>
+          <p class="brand__course">CSE440 · Introduction to Artificial Intelligence</p>
+          <h1 class="brand__title">Customer Churn Prediction</h1>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab is-active" role="tab" aria-selected="true" aria-controls="panel-predict" id="tab-predict">Predict</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-report" id="tab-report">Model report</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================= PREDICT ======================= -->
+    <section id="panel-predict" class="panel" role="tabpanel" aria-labelledby="tab-predict">
+      <div class="intro">
+        <p>Enter a customer's details to estimate how likely they are to stop buying, why, and what to do about it.
+          Leave a number empty if it is unknown — the model fills it in the same way as during training.</p>
+        <p class="model-line" id="model-line">Loading model…</p>
+      </div>
+
+      <div class="layout">
+        <form id="customer-form" class="card form" novalidate>
+          <div class="form__top">
+            <label class="field field--id">
+              <span class="field__label">Customer ID <em>(optional, display only)</em></span>
+              <input type="number" name="CustomerID" min="0" step="1" placeholder="e.g. 1042">
+            </label>
+            <div class="examples">
+              <button type="button" class="btn btn--ghost" id="fill-high">Fill example: high-risk customer</button>
+              <button type="button" class="btn btn--ghost" id="fill-loyal">Fill example: loyal customer</button>
+            </div>
+          </div>
+          <div id="field-groups"></div>
+          <div class="form__actions">
+            <button type="submit" class="btn btn--primary" id="predict-btn">Predict churn</button>
+            <button type="reset" class="btn btn--plain" id="reset-btn">Reset</button>
+          </div>
+          <p class="form__error" id="form-error" role="alert" hidden></p>
+        </form>
+
+        <aside class="result-col" aria-live="polite">
+          <div class="card result result--empty" id="result">
+            <div class="result__placeholder">
+              <div class="placeholder-gauge" aria-hidden="true"><span></span></div>
+              <p><strong>No prediction yet.</strong></p>
+              <p>Fill in the form (or use one of the example buttons) and press <em>Predict churn</em>.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ======================= REPORT ======================= -->
+    <section id="panel-report" class="panel" role="tabpanel" aria-labelledby="tab-report" hidden>
+      <div class="report">
+        <div class="report__head">
+          <h2>How the model was chosen</h2>
+          <p id="report-summary">Five algorithms were trained on 80% of the customers and compared once on the same
+            held-out 20%. Recall matters most: missing a real churner loses that customer, while a false alarm only
+            costs a small retention offer.</p>
+        </div>
+        <div class="stat-row" id="stat-row"></div>
+        <div class="card table-card">
+          <h3>Model comparison on the test set</h3>
+          <div class="table-wrap"><table id="comparison-table"></table></div>
+          <p class="note">Sorted by recall, then F1, then ROC-AUC. Each model uses its own decision threshold, chosen on
+            training data only. Chosen model highlighted.</p>
+        </div>
+        <div class="figure-grid" id="figure-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    CSE440 · Customer Churn Prediction · Demo — not for real business decisions
+    <span class="footer__links"><a href="/docs">API docs (Swagger)</a></span>
+  </footer>
+
+  <template id="result-template">
+    <div class="result__head">
+      <div>
+        <p class="eyebrow">Customer</p>
+        <p class="result__customer"></p>
+      </div>
+      <div class="badge"><span class="badge__icon" aria-hidden="true"></span><span class="badge__text"></span></div>
+    </div>
+    <div class="prob">
+      <div class="prob__row">
+        <span class="prob__label">Churn probability</span>
+        <span class="prob__value"></span>
+      </div>
+      <div class="gauge" role="img">
+        <div class="gauge__bands"><span class="band band--low"></span><span class="band band--medium"></span><span class="band band--high"></span></div>
+        <div class="gauge__fill"></div>
+        <div class="gauge__threshold"><span></span></div>
+      </div>
+      <div class="gauge__scale"><span>0</span><span class="scale-low"></span><span class="scale-high"></span><span>1</span></div>
+      <p class="prob__verdict"></p>
+    </div>
+    <div class="factors">
+      <p class="eyebrow factors__title">Top factors</p>
+      <ul class="factor-list"></ul>
+    </div>
+    <div class="action">
+      <p class="eyebrow">Suggested action</p>
+      <p class="action__text"></p>
+    </div>
+    <p class="result__meta"></p>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
