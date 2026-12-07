@@ -217,6 +217,11 @@ Implement as a **custom sklearn transformer** (`FeatureEngineer(BaseEstimator, T
 - `LowSatisfactionAndComplaint = (SatisfactionScore <= 2) & (Complain == 1)` — check the actual direction of SatisfactionScore vs churn in EDA first; it may be counter-intuitive in this dataset. Don't assume.
 Document each engineered feature (formula + reason) in the README and report.
 
+> **Outcome (2026-12-07):** EDA showed recent buyers churn *more* (last order 0 days: 31.5% vs 11+ days: 7.1%), so
+> `RecentlyInactive` was replaced by `OrderedInLastDay = DaySinceLastOrder <= 1`. CV kept `IsNewCustomer`,
+> `OrderedInLastDay` and missing-value indicators; the others were rejected (`reports/feature_experiments.csv`).
+> Explanation texts therefore say e.g. "Ordered today" / "Last order 12 days ago", and the direction comes from SHAP.
+
 ### Step 5 — Train & compare (`src/train.py` + `notebooks/02_modelling.ipynb`)
 Train these 5 models (all with `random_state=42` where applicable), each wrapped in the same preprocessing pipeline:
 

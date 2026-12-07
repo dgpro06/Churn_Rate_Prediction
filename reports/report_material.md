@@ -1,0 +1,299 @@
+# CSE440 · Customer Churn Prediction — Report material
+
+*Draft text, tables and figure references for the final PDF report. Every number comes from running the code in
+this repository (`python -m src.train`, the three notebooks) on the Kaggle dataset, with seed 42.*
+
+---
+
+## 1. Introduction
+
+### 1.1 Problem
+Customer churn means customers stop using a company's products or services: they go inactive or switch to a
+competitor. In e-commerce they usually leave without warning, so the business loses revenue and has to spend more
+on marketing to replace them. If we can spot customers who are likely to leave **before** they stop buying, the
+business can try to keep them with a targeted retention offer.
+
+### 1.2 Approach
+We treat churn prediction as a **binary supervised classification** problem. We learn from past customer data
+to label each customer as **churn (1)**, likely to leave, or **not churn (0)**, likely to stay. The model also outputs
+a **churn probability**, so customers can be ranked and grouped into risk levels.
+
+### 1.3 Objectives and how they were met
+
+| Objective | Result |
+|---|---|
+| 1. Build a churn model | XGBoost pipeline saved as one file (`models/churn_model.joblib`), served by an API and a web form |
+| 2. Analyse churn factors | EDA of 19 features grouped as Activity, Satisfaction, Value, Profile and Other (Section 3) |
+| 3. Compare algorithms | 5 algorithms plus a dummy baseline compared on the **same** held-out test set (Section 5) |
+| 4. Rank key features | Permutation importance, SHAP, tree importances and LR coefficients (Section 6) |
+
+### 1.4 Success criteria
+
+| Criterion | Target | Achieved |
+|---|---|---|
+| Reliable prediction | Clearly beat the Logistic Regression baseline and the dummy model | F1 0.922 vs 0.665 (LR) and 0.000 (dummy) ✅ |
+| Useful recall | ≥ 0.80 on the churn class | **0.917** (154 of 168 test churners) ✅ |
+| Explainable output | Risk level + top factors for every prediction | SHAP top 3 factors in plain English + suggested action ✅ |
+| Working demo | Web form → prediction | FastAPI + web form + Swagger + Postman ✅ |
+
+---
+
+## 2. Data
+
+**Source:** Kaggle, *Ecommerce Customer Churn Analysis and Prediction* (Ankit Verma), file `E Commerce Dataset.xlsx`,
+sheet `E Comm`. One row per customer: **5,630 rows × 20 columns** (an ID, the target `Churn` and 18 features).
+
+**Target balance:** 948 churners (**16.84%**) vs 4,682 non-churners. A model that always predicts "not churn" would be
+83.4% accurate and catch no churners at all, which is why we rank models by recall, F1 and ROC-AUC rather than accuracy.
+
+**Data quality issues found and how we handled them:**
+
+| Issue | Finding | Handling |
+|---|---|---|
+| Missing values | 7 numeric columns, 251–307 rows each (4.5–5.5%): Tenure 264, WarehouseToHome 251, HourSpendOnApp 255, OrderAmountHikeFromlastYear 265, CouponUsed 256, OrderCount 258, DaySinceLastOrder 307 | Median imputation inside the pipeline (robust to outliers) + missing-value indicator columns |
+| Same category spelled two ways | `Phone`/`Mobile Phone` (1,231 rows), `CC`/`Credit Card` (273), `COD`/`Cash on Delivery` (365), `Mobile`/`Mobile Phone` (809) | Merged before encoding, inside the pipeline, so the API does the same |
+| Duplicate customers | 556 rows identical except `CustomerID` (+1 more pair once labels are merged) | **557 dropped before splitting** → 5,073 customers, so a copy can't sit in both train and test |
+| Outliers | e.g. WarehouseToHome up to 127 km (median 14), NumberOfAddress up to 22 (median 3) | Kept; median imputation and scaling are robust, and tree models are insensitive |
+| Class imbalance | 16.6% churners after cleaning | Class weights / `scale_pos_weight`, plus decision-threshold tuning |
+
+**Split:** 80/20 stratified, `random_state=42` → **4,058 training** customers (16.58% churn) and **1,015 test** customers
+(16.55% churn, 168 churners). The customer IDs of each side are saved in `data/processed/split.json`, so every model
+is evaluated on the identical test set.
+
+---
+
+## 3. Exploratory data analysis (Objective 2)
+
+Dataset-level facts above use the whole file. Every **pattern** below is computed on the **training split only**, so no
+modelling decision has seen the test set. Figures: `reports/figures/eda_*.png`.
+
+**Key findings** (training split, overall churn rate 16.6%):
+
+1. **New customers are the biggest risk.** Customers in their first month (tenure 0–1) churn at **52%**, while every later
+   tenure bucket churns at **7% or less**, and none of the 309 customers with 25+ months churned. Tenure has the
+   strongest correlation with churn (**−0.35**). *(Figure: `eda_tenure_buckets.png`)*
+2. **Complaints triple the risk:** 31.8% churn with a complaint last month vs 10.6% without (correlation +0.26).
+3. **Counter-intuitive: recent buyers churn more.** Last order today: 31.5% churn. Last order 11+ days ago: 7.1%. So
+   "inactive for a long time" is *not* a churn warning in this dataset.
+4. **Counter-intuitive: satisfaction score goes the "wrong" way.** Score 5 churns at 23.7%, score 1 at 12.4%.
+5. **Low cashback goes with churn:** lowest quartile 23.9% vs highest quartile 11.4%.
+6. **Profile matters:** single customers churn at 27.2% (married 11.3%), city tier 3 at 22.1% (tier 1 13.9%),
+   Cash on Delivery 26.9% and E-wallet 22.8% vs about 14% for card payers, and mobile-phone shoppers 26.6% vs grocery 4.5%.
+7. **Missing data is itself a signal:** customers with no recorded tenure churn at 30.1%, missing warehouse distance
+   29.7%, missing hours-on-app 21.6%.
+8. **More registered devices, more churn:** 6 devices → 36.4%, 1–2 devices → under 10%.
+
+These are associations, not causes. For example, recent buyers churning more may reflect how the company defined
+churn in this snapshot.
+
+Suggested figures for the report: `eda_churn_balance.png`, `eda_tenure_buckets.png`, `eda_churn_rate_satisfaction.png`,
+`eda_churn_rate_profile.png`, `eda_missingness_vs_churn.png`, `eda_correlation.png`.
+
+---
+
+## 4. Methodology
+
+### 4.1 Pipeline
+All preprocessing lives in **one scikit-learn `Pipeline`**, saved together with the model, so training, evaluation
+and the API run exactly the same steps:
+
+`LabelNormalizer → FeatureEngineer → ColumnTransformer[ numeric: median impute (+ missing indicators) → StandardScaler ; categorical: most-frequent impute → OneHotEncoder(handle_unknown="ignore") ] → classifier`
+
+Every step that learns anything (imputers, scaler, encoder) is fitted on the **training data only**. A unit test
+checks that the fitted medians and means equal the training-set statistics.
+
+### 4.2 Feature engineering
+Candidates came from the EDA. Each was added on its own and kept only if it raised the mean 5-fold CV ROC-AUC
+(training set) of two probe models, Logistic Regression and XGBoost, by at least 0.001:
+
+| Experiment | Mean CV ROC-AUC | Kept |
+|---|---|---|
+| Baseline (no extras) | 0.9331 | — |
+| + missing-value indicators | 0.9351 | ✅ |
+| + `IsNewCustomer` (Tenure ≤ 1) | 0.9413 | ✅ |
+| + `OrderedInLastDay` (DaySinceLastOrder ≤ 1) | 0.9373 | ✅ |
+| + `ComplainAndNew` | 0.9353 | ❌ (+0.0002) |
+| + `CouponsPerOrder` | 0.9348 | ❌ |
+| + `CashbackPerOrder` | 0.9340 | ❌ |
+| **Final set** (2 features + indicators) | **0.9429** | |
+
+The engineered flags help the linear model most (LR CV ROC-AUC 0.893 → 0.913). XGBoost can already learn such
+thresholds itself, so its score barely changes (0.973). The originally planned "recently inactive" flag was replaced
+by `OrderedInLastDay`, because EDA showed the opposite direction.
+
+### 4.3 Algorithms
+
+| Role | Model | Imbalance handling | Tuning grid (5-fold stratified GridSearchCV, scoring = F1) | Best parameters |
+|---|---|---|---|---|
+| Floor | Dummy (most frequent) | — | — | — |
+| Baseline | Logistic Regression | `class_weight="balanced"` | C ∈ {0.01, 0.1, 1, 10} | C = 1 |
+| Interpretable | Decision Tree | `class_weight="balanced"` | max_depth ∈ {3, 5, 8, None}, min_samples_leaf ∈ {1, 5, 20} | None, 1 |
+| Ensemble | Random Forest | `class_weight="balanced"` | n_estimators ∈ {200, 400}, max_depth ∈ {None, 10, 20} | 400, None |
+| Similarity | KNN | threshold tuning only | n_neighbors ∈ {3, 5, 11, 21}, weights ∈ {uniform, distance} | 3, distance |
+| Boosting | XGBoost | `scale_pos_weight` = 3,385 / 673 ≈ 5.03 | n_estimators ∈ {200, 400}, max_depth ∈ {3, 5, 7}, learning_rate ∈ {0.05, 0.1} | 400, 7, 0.1 |
+
+### 4.4 Decision threshold
+For each model we picked the probability threshold on **out-of-fold predictions from the training set**
+(`cross_val_predict`, 5 folds). The rule is the highest F1 among thresholds with recall ≥ 0.80. The test set was never
+used for this. Resulting thresholds: XGBoost 0.50, Random Forest 0.52, LR 0.56, KNN 0.35. The Decision Tree never
+reached 0.80 recall out-of-fold, so its F1-best threshold (0.95) was used. Threshold tuning matters most for KNN, which
+has no class weights: at the default 0.5 its test recall is 0.798, and at 0.35 it is 0.929.
+
+### 4.5 Evaluation
+Every model is scored **once** on the same 1,015 test customers: accuracy, precision, recall, F1 (churn class), ROC-AUC
+and the confusion matrix. **Selection rule (from the proposal):** the strongest recall, F1 and ROC-AUC; when they disagree,
+the best F1 among models with recall ≥ 0.80.
+
+---
+
+## 5. Results (Objective 3)
+
+### 5.1 Test-set comparison
+
+| Model | Threshold | Accuracy | Precision | Recall | F1 | ROC-AUC | TP | FN | FP | TN |
+|---|---|---|---|---|---|---|---|---|---|---|
+| KNN | 0.35 | 0.960 | 0.843 | **0.929** | 0.884 | 0.969 | 156 | 12 | 29 | 818 |
+| **XGBoost** | 0.50 | **0.974** | **0.928** | 0.917 | **0.922** | 0.985 | 154 | 14 | **12** | 835 |
+| Random Forest | 0.52 | 0.970 | 0.901 | 0.917 | 0.909 | **0.989** | 154 | 14 | 17 | 830 |
+| Decision Tree | 0.95 | 0.952 | 0.844 | 0.869 | 0.856 | 0.919 | 146 | 22 | 27 | 820 |
+| Logistic Regression | 0.56 | 0.863 | 0.559 | 0.821 | 0.665 | 0.898 | 138 | 30 | 109 | 738 |
+| Dummy (majority) | 0.50 | 0.835 | 0.000 | 0.000 | 0.000 | 0.500 | 0 | 168 | 0 | 847 |
+
+*(Figures: `model_comparison.png`, `roc_curves_all.png`, `confusion_matrices_all.png`, `pr_curve_best.png`)*
+
+### 5.2 Cross-validation on the training set (mean ± std over 5 folds, threshold 0.5)
+
+| Model | F1 | Recall | Precision | ROC-AUC |
+|---|---|---|---|---|
+| XGBoost | **0.879 ± 0.015** | **0.871 ± 0.023** | **0.889 ± 0.028** | **0.976 ± 0.009** |
+| Random Forest | 0.847 ± 0.016 | 0.845 ± 0.024 | 0.849 ± 0.028 | 0.972 ± 0.008 |
+| Decision Tree | 0.771 ± 0.023 | 0.764 ± 0.031 | 0.779 ± 0.020 | 0.860 ± 0.016 |
+| KNN | 0.749 ± 0.023 | 0.685 ± 0.035 | 0.826 ± 0.015 | 0.924 ± 0.013 |
+| Logistic Regression | 0.642 ± 0.026 | 0.832 ± 0.044 | 0.523 ± 0.022 | 0.913 ± 0.014 |
+
+### 5.3 Chosen model and why
+The three selection metrics point to different models: KNN has the best recall, Random Forest the best ROC-AUC and
+XGBoost the best F1. Applying the rule (best F1 among models with recall ≥ 0.80) selects **XGBoost**:
+
+- It catches **154 of 168** churners (recall 0.917, above the 0.80 target) with only **12 false alarms** (precision 0.928).
+- KNN catches 2 more churners but raises 29 false alarms instead of 12. Random Forest's ROC-AUC is 0.004 higher, but its
+  F1 is lower (0.909) and it has 17 false alarms.
+- XGBoost is also the best model in training-set cross-validation on every metric, so the choice does not depend on one
+  favourable test split.
+- Against the baseline it raises F1 from 0.665 to 0.922 and cuts false alarms from 109 to 12.
+
+**Why recall matters most:** missing a real churner means losing that customer and their revenue, while a false alarm
+only costs a small retention offer.
+
+---
+
+## 6. Feature ranking and explanations (Objective 4)
+
+| Rank | Feature | Permutation importance (drop in test ROC-AUC) | Mean \|SHAP\| (log-odds) | Direction (from SHAP / EDA) |
+|---|---|---|---|---|
+| 1 | Tenure | **0.181** | **2.90** | short tenure → churn |
+| 2 | Complain | 0.044 | 1.23 | complaint → churn |
+| 3 | NumberOfAddress | 0.032 | 1.03 | more saved addresses → churn |
+| 4 | WarehouseToHome | 0.014 | 0.63 | farther → slightly more churn |
+| 5 | SatisfactionScore | 0.013 | 0.61 | higher score → more churn (counter-intuitive, matches EDA) |
+| 6 | DaySinceLastOrder | 0.011 | 0.61 | recent order → more churn (matches EDA) |
+| 7 | CashbackAmount | 0.009 | 0.89 | low cashback → churn |
+| 8 | MaritalStatus | 0.009 | 0.76 | single → churn |
+| 9 | PreferedOrderCat | 0.007 | 0.70 | mobile phone category → churn; laptop → stay |
+
+*(Figures: `permutation_importance_best.png`, `shap_summary_best.png`, `shap_importance_best.png`,
+`feature_importance_xgboost.png`, `feature_importance_random_forest.png`, `lr_coefficients.png`)*
+
+All methods agree on the top two, **tenure and complaints**. XGBoost's built-in (split-gain) importance ranks
+PreferedOrderCat and PreferredPaymentMode much higher than permutation importance does. Built-in importances
+overstate features that are used in many splits, so we rely on permutation importance and SHAP.
+
+**Per-customer explanations.** For each prediction the API computes SHAP values for that customer, sums the one-hot and
+indicator columns back to the original field, and returns the three fields that push the probability up (or, for LOW
+risk, the three strongest reasons to stay) as plain-English phrases. Example from the test set (customer #53672, who
+really churned):
+
+```
+Customer #53672                      HIGH RISK
+Churn probability                    1.00 (0.998)
+Top factors
+  • Short tenure (1 month)            impact +3.78
+  • Complaint filed recently          impact +2.26
+  • Pays by E wallet                  impact +0.95
+Suggested action: Send a retention offer (discount or cashback) and schedule a support call;
+                  add the customer to the new-customer onboarding programme
+```
+
+Risk levels: LOW < 0.30 ≤ MEDIUM < 0.60 ≤ HIGH. Each level maps to a suggested action (keep normal engagement /
+send a reminder or personalised recommendation / retention offer and support call), refined by the top factor
+(e.g. complaint → resolve it first).
+
+---
+
+## 7. Error analysis
+On the test set XGBoost makes 14 false negatives (missed churners) and 12 false positives.
+- **Missed churners look loyal:** 79% had no complaint, and their median tenure is 4.5 months (1 month for the churners
+  it caught). Most get very low probabilities (median 0.08, highest 0.37), so lowering the threshold would not catch
+  them without flagging many loyal customers. The data has no strong signal for this group.
+- **False alarms are mostly brand-new customers** (median tenure 1 month), exactly the profile that usually churns.
+  Sending them a retention offer is a cheap mistake.
+
+---
+
+## 8. Fairness check (Gender, MaritalStatus)
+
+| Check | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|
+| Chosen model (with Gender + MaritalStatus) | 0.928 | 0.917 | 0.922 | 0.985 |
+| Same model retrained **without** them | 0.884 | 0.905 | 0.894 | 0.986 |
+| Female (n = 416, 76 churners) | 0.945 | 0.908 | 0.926 | 0.988 |
+| Male (n = 599, 92 churners) | 0.914 | 0.924 | 0.919 | 0.983 |
+| Married (n = 532, 60 churners) | 0.864 | 0.850 | 0.857 | 0.984 |
+| Single (n = 327, 82 churners) | 0.951 | 0.951 | 0.951 | 0.980 |
+| Divorced (n = 156, 26 churners) | 1.000 | 0.962 | 0.980 | 0.998 |
+
+The personal attributes add some signal: removing them costs about 0.03 F1 and 2 more missed churners, but ROC-AUC
+is unchanged. Recall is similar for women and men. It is lower for married customers, who churn less, so the model sees
+fewer married churners. A real business should decide whether using these attributes is acceptable; the model without
+them is a reasonable alternative.
+
+---
+
+## 9. Demo system
+- **REST API (FastAPI):** `/health`, `/model-info`, `/predict`, `/predict/batch`, plus auto-generated Swagger docs at `/docs`.
+  Pydantic validates types, ranges (e.g. CityTier ∈ {1, 2, 3}, values above the training maximum rejected) and category
+  values (aliases such as "COD" accepted). Bad input returns 422 with one message per field.
+- **Web form:** inputs grouped as Activity, Satisfaction, Value, Profile and Other, filled from the model metadata. Example buttons
+  load two real test-set customers. The result card shows the risk badge, a probability gauge with risk bands and the
+  threshold, the top 3 factors and the suggested action. A "Model report" tab shows the comparison table and key figures.
+  It works offline (no external CDN).
+- **Testing:** 30 pytest tests (pipeline, leakage, features, API) and a Postman collection with 6 requests and tests.
+
+Screenshots: `docs/screenshots/form_empty.png`, `result_high_risk.png`, `result_loyal.png`, `model_report.png`,
+`swagger_docs.png` (the Postman screenshot is taken in the Postman app).
+
+---
+
+## 10. Limitations
+- **One dataset, one company:** a single public, anonymous dataset, so results may not generalise to other shops or markets.
+- **Snapshot, no time dimension:** we cannot see behaviour over time, so this is not true real-time churn prediction, and
+  some patterns (recent buyers churning more) may reflect how churn was labelled.
+- **Class imbalance and thresholds:** precision and recall depend on the chosen threshold (0.50 here). The risk bands are a
+  business choice.
+- **Slightly optimistic test scores:** the test set was used once to compare models and also to pick the winner. The
+  cross-validation scores (F1 0.879) are the more conservative estimate.
+- **Very confident probabilities:** XGBoost gives many customers probabilities near 0 or 1. We did not calibrate them.
+- **Personal attributes:** Gender and MaritalStatus are used. See the fairness check.
+- **Local demo only:** not a hosted, monitored production system.
+
+## 11. Future work
+Advanced models (deep learning, tuned stacked ensembles) and probability calibration · full hosted web deployment ·
+real-time scoring as new customer data arrives, with retraining and drift monitoring · a retention recommender that
+suggests the best offer for each customer.
+
+---
+
+### Appendix: reproducibility
+`python -m src.train` runs everything end to end from the raw file and produces identical tables on repeated runs
+(verified). Library versions are recorded in `models/model_metadata.json` (scikit-learn 1.9.1, XGBoost 3.2.0,
+pandas 3.1.2). Seed 42 everywhere.

@@ -112,19 +112,19 @@ is realistic, or stretch it to match the 7-week course schedule.
 
 ## Phase 7 — Documentation & report (Week 7)
 
-- [ ] `README.md` — setup in < 10 min, run commands, engineered-feature table, screenshots
-- [ ] `reports/report_material.md` — problem, data + EDA findings, methods, results, chosen model, limitations, future work (real numbers only)
-- [ ] `reports/presentation_outline.md` — slide-by-slide (Intro → Data → Method → Evaluation → Results) + figures + demo script
-- [ ] Optional: PowerPoint deck (distinctive design, Morph transitions)
-- [ ] Final check of Definition of Done (CLAUDE.md §7)
+- [x] `README.md` — setup in < 10 min, run commands, engineered-feature table, screenshots
+- [x] `reports/report_material.md` — problem, data + EDA findings, methods, results, chosen model, limitations, future work (real numbers only)
+- [x] `reports/presentation_outline.md` — slide-by-slide (Intro → Data → Method → Evaluation → Results) + figures + demo script
+- [ ] Optional: PowerPoint deck (distinctive design, Morph transitions) — on request
+- [x] Final check of Definition of Done (CLAUDE.md §7)
 
 ---
 
 ## Definition of done (from CLAUDE.md §7)
 
-- [ ] `python -m src.train` reproduces the same metrics from the raw file (seed 42)
-- [ ] All 5 models evaluated on the identical test set; table + plots saved
-- [ ] One joblib file = preprocessing + model; API serves predictions with top factors
-- [ ] Web form works offline; both example buttons give sensible results
-- [ ] `pytest` passes; Postman collection runs green
-- [ ] README: clone → running demo in < 10 minutes
+- [x] `python -m src.train` reproduces the same metrics from the raw file (seed 42)
+- [x] All 5 models evaluated on the identical test set; table + plots saved
+- [x] One joblib file = preprocessing + model; API serves predictions with top factors
+- [x] Web form works offline; both example buttons give sensible results
+- [x] `pytest` passes (30 tests); Postman requests verified (status codes) — run in the Postman app for the screenshot
+- [x] README: clone → running demo in < 10 minutes
