@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CSE440 Project Report — Customer Churn Prediction</title>
+<style>
+  @page { size: Letter; margin: 0.75in 0.62in 0.8in 0.62in;
+    @bottom-center { content: counter(page); font-family: "Times New Roman", serif; font-size: 9pt; } }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 10pt; line-height: 1.22; color: #000; margin: 0; }
+  .header-line { text-align: center; font-size: 8.5pt; font-weight: bold; margin: 0; }
+  .header-names { text-align: center; font-size: 8pt; margin: 1pt 0 0; }
+  h1.title { font-weight: normal; font-size: 23pt; line-height: 1.12; text-align: center; margin: 14pt 0.2in 8pt; }
+  .subtitle { text-align: center; font-size: 11pt; margin: 0 0 14pt; }
+  .cols { column-count: 2; column-gap: 0.24in; text-align: justify; hyphens: auto; }
+  p { margin: 0 0 5pt; text-indent: 1em; orphans: 3; widows: 3; }
+  p.noindent, .abstract p, .keywords p { text-indent: 0; }
+  .abstract, .keywords { font-weight: bold; font-size: 9pt; line-height: 1.18; }
+  .abstract i, .keywords i { font-weight: bold; }
+  h2 { font-size: 10pt; font-weight: normal; font-variant: small-caps; text-align: center; letter-spacing: .02em;
+       margin: 11pt 0 5pt; break-after: avoid; }
+  h3 { font-size: 10pt; font-weight: normal; font-style: italic; margin: 7pt 0 3pt; break-after: avoid; }
+  code, .mono { font-family: "Courier New", Courier, monospace; font-size: 9pt; }
+  ul, ol { margin: 2pt 0 5pt 0; padding-left: 14pt; }
+  li { margin-bottom: 1.5pt; }
+  .span { column-span: all; }
+  figure { margin: 6pt 0 8pt; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 8pt; text-align: center; margin-top: 3pt; }
+  figcaption b { font-weight: normal; }
+  table { border-collapse: collapse; width: 100%; font-size: 7.6pt; line-height: 1.15; margin: 2pt 0 8pt; break-inside: avoid; }
+  .tcap { font-size: 8pt; text-align: center; font-variant: small-caps; margin: 6pt 0 2pt; break-after: avoid; }
+  .tcap .num { display: block; font-variant: normal; }
+  thead tr { border-top: 1.2pt solid #000; border-bottom: 0.6pt solid #000; }
+  tbody tr:last-child { border-bottom: 1.2pt solid #000; }
+  th { text-align: left; font-weight: bold; padding: 2pt 3pt; vertical-align: bottom; }
+  td { padding: 1.6pt 3pt; vertical-align: top; }
+  td.r, th.r { text-align: right; }
+  tr.best td { font-weight: bold; }
+  .eq { display: flex; align-items: center; margin: 4pt 0 6pt; break-inside: avoid; }
+  .eq math { flex: 1; font-size: 10.5pt; }
+  .eq .n { width: 22pt; text-align: right; }
+  math { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; }
+  pre.code { font-family: "Courier New", monospace; font-size: 7.8pt; line-height: 1.2; background: #fff; border: 0.5pt solid #999;
+    padding: 4pt 5pt; margin: 3pt 0 7pt; white-space: pre-wrap; break-inside: avoid; text-align: left; }
+  .algo { border-top: 1.2pt solid #000; border-bottom: 1.2pt solid #000; margin: 6pt 0 8pt; break-inside: avoid; font-size: 8.6pt; }
+  .algo .head { border-bottom: 0.6pt solid #000; padding: 2pt 0; }
+  .algo ol { margin: 3pt 0; padding-left: 16pt; text-align: left; }
+  .algo li { margin: 0.8pt 0; }
+  .refs { font-size: 7.8pt; line-height: 1.18; text-align: left; }
+  .refs p { text-indent: -16pt; padding-left: 16pt; margin-bottom: 2.5pt; }
+  .footnote-num { position: fixed; bottom: -0.45in; left: 0; right: 0; text-align: center; font-size: 9pt; }
+  svg text { font-family: "Times New Roman", serif; }
+  .ph { background: #fff3c4; }
+</style>
+</head>
+<body>
+
+<p class="header-line">CSE 440 – Artificial Intelligence; Section: <span class="ph">[ ]</span> &nbsp;&nbsp; Project Group: <span class="ph">[ ]</span></p>
+<p class="header-names"><span class="ph">[Member 1 Name (ID)]</span>; <span class="ph">[Member 2 Name (ID)]</span>; <span class="ph">[Member 3 Name (ID)]</span>; <span class="ph">[Member 4 Name (ID)]</span></p>
+
+<h1 class="title">Customer Churn Prediction: Data Analysis, Comparative Modelling, Explainable Prediction, and Deployment of an E-Commerce Churn Classifier</h1>
+<p class="subtitle">Group <span class="ph">[ ]</span> Project Report</p>
+
+<div class="cols">
+
+<div class="abstract"><p><i>Abstract</i>—This paper presents the complete design, implementation and evaluation of a customer churn
+prediction system for an e-commerce business. Using a public dataset of 5,630 customers and 18 behavioural and profile
+features, we frame churn as a binary supervised classification problem and build an end-to-end, leakage-free
+machine-learning pipeline in Python with scikit-learn and XGBoost. After exploratory analysis, label cleaning and the
+removal of 557 duplicate customers, five algorithms—Logistic Regression, Decision Tree, Random Forest, k-Nearest
+Neighbours and XGBoost—are tuned with stratified cross-validation, given a decision threshold chosen on out-of-fold
+training predictions, and compared once on an identical held-out test set of 1,015 customers. XGBoost is selected under
+a recall-first rule, reaching a recall of 0.917, an F1-score of 0.922 and a ROC-AUC of 0.985, compared with an F1 of
+0.665 for the Logistic Regression baseline. Permutation importance and SHAP identify customer tenure and recent
+complaints as the dominant churn factors. The chosen pipeline is deployed behind a FastAPI REST service and an offline
+web form that return, for every customer, a churn probability, a risk level, the three most influential factors in plain
+English and a suggested retention action. The report also discusses counter-intuitive findings in the data, a fairness
+check on personal attributes, error analysis, reproducibility, testing, and the limitations of the work.</p></div>
+
+<div class="keywords"><p><i>Index Terms</i>—customer churn, supervised classification, class imbalance, XGBoost, random forest,
+model selection, SHAP, explainable AI, FastAPI, machine-learning deployment</p></div>
+
+<h2>I. Introduction</h2>
+<p>Customer churn is the loss of customers who stop buying from a company, either by becoming inactive or by moving
+to a competitor. In e-commerce, churn is especially costly because customers rarely announce that they are leaving:
+they simply stop ordering. Acquiring a new customer is generally more expensive than keeping an existing one, so a
+business that can identify likely churners <i>before</i> they leave can target them with a retention offer and protect
+its revenue [1].</p>
+<p>Past customer records contain signals of future behaviour—how long a customer has been with the company, whether
+they complained, how much cashback they received, how they pay—so churn prediction is a natural application of
+supervised machine learning. Given labelled historical data, a classifier learns to map a customer's attributes to the
+probability that the customer will churn.</p>
+<p>This project builds such a system from raw data to a working demonstration. It has four objectives:
+(1) build a churn prediction model; (2) analyse which behaviours and traits are associated with churn;
+(3) compare several algorithms on the same test data; and (4) rank the features that contribute most to churn.
+Beyond prediction accuracy, the project emphasises three engineering qualities that course projects often neglect:
+the absence of data leakage, explainability of every individual prediction, and full reproducibility.</p>
+<p>The remainder of the paper is organised as follows. Section II reviews the methods used. Section III states the
+scope and success criteria. Sections IV and V describe the dataset and the exploratory analysis. Section VI details the
+methodology, and Section VII the software implementation. Sections VIII–X report results, feature rankings,
+explanations, errors and fairness. Section XI covers reproducibility and testing, Section XII critically evaluates the
+work, and Sections XIII–XIV give future work and conclusions.</p>
+
+<h2>II. Background</h2>
+<h3>A. Churn Prediction as Supervised Classification</h3>
+<p>Let each customer be described by a feature vector <i>x</i> and a label <i>y</i> ∈ {0, 1}, where 1 denotes churn. A
+probabilistic classifier estimates <i>p̂</i>(<i>x</i>) = <i>P</i>(<i>y</i> = 1 | <i>x</i>), and a decision threshold
+<i>τ</i> converts the probability into a class:</p>
+<div class="eq"><math display="block"><mover><mi>y</mi><mo>^</mo></mover><mo>=</mo><mrow><mo>𝟙</mo><mo stretchy="false">[</mo><mover><mi>p</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>≥</mo><mi>τ</mi><mo stretchy="false">]</mo></mrow><mo>.</mo></math><span class="n">(1)</span></div>
+<p>The default <i>τ</i> = 0.5 is rarely optimal when classes are imbalanced, so we treat <i>τ</i> as a tuned parameter
+(Section VI-D).</p>
+
+<h3>B. Algorithms Compared</h3>
+<p><b>Logistic Regression</b> [2] models the log-odds of churn as a linear function of the features,</p>
+<div class="eq"><math display="block"><mover><mi>p</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><msup><mi>w</mi><mo>⊤</mo></msup><mi>x</mi><mo>+</mo><mi>b</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mo stretchy="false">(</mo><msup><mi>w</mi><mo>⊤</mo></msup><mi>x</mi><mo>+</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></msup></mrow></mfrac><mo>,</mo></math><span class="n">(2)</span></div>
+<p class="noindent">and serves as our interpretable linear <i>baseline</i>. A <b>Decision Tree</b> [3] recursively splits the
+feature space to reduce node impurity, here the Gini index <i>G</i> = 1 − Σ<sub><i>k</i></sub> <i>p</i><sub><i>k</i></sub><sup>2</sup>.
+A <b>Random Forest</b> [4] averages many decorrelated trees grown on bootstrap samples with random feature subsets.
+<b>k-Nearest Neighbours</b> (KNN) [5] predicts from the <i>k</i> most similar training customers under Euclidean
+distance, which makes feature scaling essential. <b>XGBoost</b> [6] builds an additive ensemble of trees by gradient
+boosting, minimising a regularised objective</p>
+<div class="eq"><math display="block"><mi class="mathcal">ℒ</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mi>ℓ</mi><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>,</mo><msub><mover><mi>y</mi><mo>^</mo></mover><mi>i</mi></msub><mo stretchy="false">)</mo><mo>+</mo><munder><mo>∑</mo><mi>t</mi></munder><mi>Ω</mi><mo stretchy="false">(</mo><msub><mi>f</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>,</mo><mspace width="0.6em"/><mi>Ω</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><mi>γ</mi><mi>T</mi><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>λ</mi><msubsup><mrow><mo stretchy="false">‖</mo><mi>w</mi><mo stretchy="false">‖</mo></mrow><mn>2</mn><mn>2</mn></msubsup><mo>,</mo></math><span class="n">(3)</span></div>
+<p class="noindent">where <i>ℓ</i> is the log-loss, <i>T</i> the number of leaves and <i>w</i> the leaf weights of tree
+<i>f</i><sub><i>t</i></sub>. A <b>Dummy</b> majority-class predictor is added as a sanity floor.</p>
+
+<h3>C. Class Imbalance and Evaluation Metrics</h3>
+<p>Churners are a minority (about one customer in six), so accuracy is misleading: a model that never predicts churn is
+83% accurate yet useless [7]. With TP, FP, FN and TN denoting confusion-matrix counts for the churn class, we use</p>
+<div class="eq"><math display="block"><mtext>Precision</mtext><mo>=</mo><mfrac><mtext>TP</mtext><mrow><mtext>TP</mtext><mo>+</mo><mtext>FP</mtext></mrow></mfrac><mo>,</mo><mspace width="0.5em"/><mtext>Recall</mtext><mo>=</mo><mfrac><mtext>TP</mtext><mrow><mtext>TP</mtext><mo>+</mo><mtext>FN</mtext></mrow></mfrac><mo>,</mo><mspace width="0.5em"/><msub><mi>F</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>P</mi><mi>R</mi></mrow><mrow><mi>P</mi><mo>+</mo><mi>R</mi></mrow></mfrac><mo>,</mo></math><span class="n">(4)</span></div>
+<p class="noindent">together with the area under the ROC curve (ROC-AUC) [8], which measures how well the model ranks
+churners above non-churners independently of <i>τ</i>, and the precision–recall curve, which is more informative under
+imbalance [9]. <b>Recall is the priority metric</b>: missing a real churner means losing that customer and their revenue,
+while a false alarm only costs a small retention offer.</p>
+
+<h3>D. Explainability with SHAP</h3>
+<p>SHAP (SHapley Additive exPlanations) [10] attributes a model's output for one input to its features using Shapley
+values from cooperative game theory. For tree ensembles, TreeSHAP computes them exactly and efficiently [11]. The
+attributions are additive in log-odds space:</p>
+<div class="eq"><math display="block"><mtext>logit</mtext><mo>&#8289;</mo><mo stretchy="false">(</mo><mover><mi>p</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><msub><mi>φ</mi><mn>0</mn></msub><mo>+</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><msub><mi>φ</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>,</mo></math><span class="n">(5)</span></div>
+<p class="noindent">where <i>φ</i><sub>0</sub> is the expected model output and <i>φ</i><sub><i>j</i></sub> &gt; 0 pushes the
+prediction towards churn. We also use model-agnostic permutation importance [4], the drop in test ROC-AUC when one
+feature's values are shuffled.</p>
+
+<h3>E. Software Frameworks</h3>
+<p>The system uses Python 3.11 with pandas and NumPy for data handling, scikit-learn [12] for pipelines, models and
+validation, XGBoost [6] for boosting, SHAP [10] for explanations, Matplotlib for figures, FastAPI [13] with Pydantic for
+the REST API, and pytest and Postman for testing.</p>
+
+<h2>III. Project Objective and Scope</h2>
+<p>The system must predict, for any customer, the probability of churn and support a retention decision. The success
+criteria fixed in the project proposal, and the outcomes, are listed in Table I.</p>
+
+<p class="tcap"><span class="num">TABLE I</span>Success Criteria and Outcomes</p>
+<table>
+<thead><tr><th>Criterion</th><th>Target</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>Reliable prediction</td><td>Beat LR baseline and dummy model</td><td>F1 0.922 vs 0.665 (LR), 0.000 (dummy)</td></tr>
+<tr><td>Useful recall</td><td>Recall ≥ 0.80 on churn class</td><td>0.917 (154 of 168 churners)</td></tr>
+<tr><td>Explainable output</td><td>Risk level + top factors</td><td>SHAP top-3 factors, risk band, action</td></tr>
+<tr><td>Working demo</td><td>Form → prediction</td><td>FastAPI + web form + Postman</td></tr>
+</tbody></table>
+
+<p>The scope is deliberately bounded. The model learns from a single static snapshot; it does not model time,
+ingest live data, or recommend specific offers. The demonstration runs locally and is not a production deployment.</p>
+
+<h2>IV. Dataset</h2>
+<h3>A. Source and Structure</h3>
+<p>We use the public Kaggle dataset <i>E-commerce Customer Churn Analysis and Prediction</i> [14] (sheet
+<code>E Comm</code>): 5,630 customers × 20 columns, i.e. a customer identifier, the binary target <code>Churn</code>
+and 18 features. The proposal grouped the features as in Table II; original column spellings (e.g.
+<code>PreferedOrderCat</code>) are kept throughout the code and the API.</p>
+
+<p class="tcap"><span class="num">TABLE II</span>Feature Groups</p>
+<table>
+<thead><tr><th>Group</th><th>Features</th></tr></thead>
+<tbody>
+<tr><td>Activity</td><td>Tenure, OrderCount, DaySinceLastOrder, HourSpendOnApp</td></tr>
+<tr><td>Satisfaction</td><td>SatisfactionScore (1–5), Complain (0/1)</td></tr>
+<tr><td>Value</td><td>CashbackAmount, CouponUsed, OrderAmountHikeFromlastYear</td></tr>
+<tr><td>Profile</td><td>PreferredPaymentMode, PreferredLoginDevice, CityTier</td></tr>
+<tr><td>Other</td><td>Gender, MaritalStatus, PreferedOrderCat, NumberOfDeviceRegistered, NumberOfAddress, WarehouseToHome</td></tr>
+</tbody></table>
+
+<h3>B. Data Quality Issues</h3>
+<p>Inspection revealed four issues, summarised with their treatment in Table III. The target is imbalanced: 948
+churners (16.84%) against 4,682 non-churners.</p>
+
+<p class="tcap"><span class="num">TABLE III</span>Data Quality Issues and Handling</p>
+<table>
+<thead><tr><th>Issue</th><th>Finding</th><th>Handling</th></tr></thead>
+<tbody>
+<tr><td>Missing values</td><td>7 numeric columns, 251–307 rows each (4.5–5.5%)</td><td>Median imputation + missing-value indicators, inside the pipeline</td></tr>
+<tr><td>Inconsistent labels</td><td>Phone / Mobile Phone; CC / Credit Card; COD / Cash on Delivery; Mobile / Mobile Phone</td><td>Merged before encoding, inside the pipeline</td></tr>
+<tr><td>Duplicates</td><td>556 rows identical except ID; +1 pair after label merge</td><td>557 rows dropped <i>before</i> splitting (5,073 remain)</td></tr>
+<tr><td>Outliers</td><td>WarehouseToHome up to 127 km (median 14); NumberOfAddress up to 22</td><td>Kept; robust imputation, scaling, trees</td></tr>
+</tbody></table>
+
+<p>Removing duplicates before splitting matters: otherwise an exact copy of a customer could fall in both the training
+and the test set, and the test score would partly measure memorisation. The cleaned data were split 80/20 with
+stratification and a fixed seed (42) into <b>4,058 training</b> customers (16.58% churn) and <b>1,015 test</b>
+customers (16.55% churn, 168 churners). The customer IDs of each side are saved so that every model is evaluated on the
+identical test set.</p>
+
+<h2>V. Exploratory Data Analysis</h2>
+<p>To avoid any influence of the test set on modelling decisions, every pattern below was computed on the
+<b>training split only</b> (overall churn rate 16.6%). The main findings are:</p>
+<ol>
+<li><b>New customers are the highest risk.</b> Customers in their first month (tenure 0–1) churn at 52%, while every
+later tenure bucket churns at 7% or less (Fig. 1). Tenure has the strongest correlation with churn (−0.35).</li>
+<li><b>Complaints triple the risk:</b> 31.8% churn after a complaint versus 10.6% without (correlation +0.26).</li>
+<li><b>Recent buyers churn more</b>—a counter-intuitive pattern: 31.5% churn when the last order was today, falling to
+7.1% at 11+ days.</li>
+<li><b>Satisfaction runs the “wrong” way:</b> score 5 churns at 23.7%, score 1 at 12.4%.</li>
+<li><b>Low cashback goes with churn:</b> 23.9% in the lowest quartile versus 11.4% in the highest.</li>
+<li><b>Profile matters:</b> single customers 27.2% (married 11.3%); city tier 3 22.1% (tier 1 13.9%); cash on
+delivery 26.9% and e-wallet 22.8% versus about 14% for card payers.</li>
+<li><b>Missingness is informative:</b> customers with no recorded tenure churn at 30.1% (Fig. 2).</li>
+</ol>
+
+<figure>
+<img src="../figures/eda_tenure_buckets.png" style="width:96%">
+<figcaption><b>Fig. 1.</b> Churn rate by tenure bucket (training split; dashed line = overall rate, <i>n</i> = group size).</figcaption>
+</figure>
+
+<figure>
+<img src="../figures/eda_missingness_vs_churn.png" style="width:96%">
+<figcaption><b>Fig. 2.</b> Churn rate when a value is missing versus present.</figcaption>
+</figure>
+
+<p>Findings 3 and 4 contradict common intuition and the original project plan, which proposed a “recently inactive”
+feature. We report them as observed associations rather than causes; they may, for example, reflect how churn was
+labelled in this snapshot. They also show why exploratory analysis must precede feature design.</p>
+
+<h2>VI. Methodology</h2>
+<h3>A. Leakage-Free Pipeline</h3>
+<p>All preprocessing is encapsulated in a single scikit-learn <code>Pipeline</code> (Fig. 3) that is fitted on the
+training data only and saved together with the model. The same object is used for cross-validation, test evaluation
+and the API, so the deployed system cannot drift from what was evaluated.</p>
+
+<figure>
+<svg viewBox="0 0 340 168" width="100%" xmlns="http://www.w3.org/2000/svg" font-size="8.2">
+  <defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#000"/></marker></defs>
+  <g fill="#fff" stroke="#000" stroke-width="0.8">
+    <rect x="4" y="8" width="70" height="30" rx="4"/><rect x="92" y="8" width="70" height="30" rx="4"/>
+    <rect x="180" y="8" width="70" height="30" rx="4"/><rect x="266" y="8" width="70" height="30" rx="4"/>
+    <rect x="40" y="70" width="120" height="44" rx="4"/><rect x="180" y="70" width="120" height="44" rx="4"/>
+    <rect x="110" y="132" width="120" height="30" rx="4"/>
+  </g>
+  <g stroke="#000" stroke-width="0.8" marker-end="url(#a)">
+    <line x1="74" y1="23" x2="90" y2="23"/><line x1="162" y1="23" x2="178" y2="23"/><line x1="250" y1="23" x2="264" y2="23"/>
+    <line x1="290" y1="38" x2="110" y2="68"/><line x1="300" y1="38" x2="240" y2="68"/>
+    <line x1="100" y1="114" x2="160" y2="130"/><line x1="240" y1="114" x2="180" y2="130"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="39" y="21">Raw customer</text><text x="39" y="31">record (19 fields)</text>
+    <text x="127" y="21">LabelNormalizer</text><text x="127" y="31">COD→Cash on Delivery</text>
+    <text x="215" y="21">FeatureEngineer</text><text x="215" y="31">IsNewCustomer, …</text>
+    <text x="301" y="21">ColumnTransformer</text><text x="301" y="31">(fit on train only)</text>
+    <text x="100" y="84">Numeric: median impute</text><text x="100" y="95">+ missing indicators</text><text x="100" y="106">→ StandardScaler</text>
+    <text x="240" y="84">Categorical:</text><text x="240" y="95">most-frequent impute</text><text x="240" y="106">→ OneHotEncoder</text>
+    <text x="170" y="145">Classifier (e.g. XGBoost)</text><text x="170" y="155">→ churn probability</text>
+  </g>
+</svg>
+<figcaption><b>Fig. 3.</b> The preprocessing and modelling pipeline, saved as one joblib file.</figcaption>
+</figure>
+
+<p>Median imputation was chosen because it is robust to the outliers in Table III; standard scaling is required by the
+distance-based KNN and the coefficient-based logistic regression and is harmless for trees; one-hot encoding uses
+<code>handle_unknown="ignore"</code> so that an unseen category cannot crash the API. A unit test asserts that the
+fitted imputer medians and scaler means equal the <i>training</i>-set statistics, confirming the absence of leakage.</p>
+
+<h3>B. Feature Engineering</h3>
+<p>Candidate features derived from the EDA were each added individually and kept only if they raised the mean 5-fold
+cross-validated ROC-AUC of two probe models (LR and XGBoost) on the training set by at least 0.001 (Table IV).</p>
+
+<p class="tcap"><span class="num">TABLE IV</span>Feature-Engineering Experiment (Mean CV ROC-AUC)</p>
+<table>
+<thead><tr><th>Configuration</th><th class="r">LR</th><th class="r">XGB</th><th class="r">Mean</th><th>Kept</th></tr></thead>
+<tbody>
+<tr><td>Baseline (no extras)</td><td class="r">0.893</td><td class="r">0.973</td><td class="r">0.9331</td><td>—</td></tr>
+<tr><td>+ missing-value indicators</td><td class="r">0.897</td><td class="r">0.973</td><td class="r">0.9351</td><td>yes</td></tr>
+<tr><td>+ IsNewCustomer (Tenure ≤ 1)</td><td class="r">0.910</td><td class="r">0.973</td><td class="r">0.9413</td><td>yes</td></tr>
+<tr><td>+ OrderedInLastDay (DaySinceLastOrder ≤ 1)</td><td class="r">0.902</td><td class="r">0.973</td><td class="r">0.9373</td><td>yes</td></tr>
+<tr><td>+ ComplainAndNew</td><td class="r">0.898</td><td class="r">0.972</td><td class="r">0.9353</td><td>no</td></tr>
+<tr><td>+ CouponsPerOrder</td><td class="r">0.897</td><td class="r">0.973</td><td class="r">0.9348</td><td>no</td></tr>
+<tr><td>+ CashbackPerOrder</td><td class="r">0.897</td><td class="r">0.971</td><td class="r">0.9340</td><td>no</td></tr>
+<tr class="best"><td>Final set</td><td class="r">0.913</td><td class="r">0.973</td><td class="r">0.9429</td><td></td></tr>
+</tbody></table>
+
+<p>The engineered flags mainly help the linear model, which cannot learn thresholds by itself; XGBoost is essentially
+unaffected. Following finding 3 of the EDA, the planned “recently inactive” flag was replaced by
+<code>OrderedInLastDay</code>.</p>
+
+<h3>C. Models and Hyper-Parameter Tuning</h3>
+<p>Each model was wrapped in the same pipeline and tuned with <code>GridSearchCV</code> using 5-fold stratified
+cross-validation on the training set, with F1 as the refit score. Imbalance was handled by
+<code>class_weight="balanced"</code> for LR, DT and RF and by <code>scale_pos_weight</code> =
+<i>n</i><sub>neg</sub>/<i>n</i><sub>pos</sub> = 3,385/673 ≈ 5.03 for XGBoost; KNN, which has no weighting
+mechanism, relies on threshold tuning. Grids and selected parameters are given in Table V.</p>
+
+<p class="tcap"><span class="num">TABLE V</span>Tuning Grids and Selected Hyper-Parameters</p>
+<table>
+<thead><tr><th>Model</th><th>Grid</th><th>Selected</th></tr></thead>
+<tbody>
+<tr><td>LR</td><td>C ∈ {0.01, 0.1, 1, 10}</td><td>C = 1</td></tr>
+<tr><td>DT</td><td>depth ∈ {3, 5, 8, None}; min leaf ∈ {1, 5, 20}</td><td>None, 1</td></tr>
+<tr><td>RF</td><td>trees ∈ {200, 400}; depth ∈ {None, 10, 20}</td><td>400, None</td></tr>
+<tr><td>KNN</td><td><i>k</i> ∈ {3, 5, 11, 21}; uniform/distance</td><td>3, distance</td></tr>
+<tr><td>XGB</td><td>trees ∈ {200, 400}; depth ∈ {3, 5, 7}; η ∈ {0.05, 0.1}</td><td>400, 7, 0.1</td></tr>
+</tbody></table>
+
+<h3>D. Decision-Threshold Selection</h3>
+<p>For each tuned model, out-of-fold probabilities <i>p̂</i><sub>oof</sub> were obtained on the training set with
+5-fold <code>cross_val_predict</code>, and the threshold was chosen as</p>
+<div class="eq"><math display="block"><msup><mi>τ</mi><mo>*</mo></msup><mo>=</mo><munder><mrow><mi>arg</mi><mo>&#8289;</mo><mi>max</mi></mrow><mrow><mi>τ</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0.05</mn><mo>,</mo><mo>…</mo><mo>,</mo><mn>0.95</mn><mo stretchy="false">}</mo></mrow></munder><msub><mi>F</mi><mn>1</mn></msub><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mspace width="0.5em"/><mtext>s.t.</mtext><mspace width="0.5em"/><mtext>Recall</mtext><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mo>≥</mo><mn>0.80</mn><mo>.</mo></math><span class="n">(6)</span></div>
+<p class="noindent">The test set is never used for this choice. The resulting thresholds were 0.50 (XGBoost), 0.52 (RF),
+0.56 (LR) and 0.35 (KNN). The unpruned Decision Tree, whose probabilities are almost always 0 or 1, never reached
+0.80 out-of-fold recall, so its F1-maximising threshold (0.95) was used.</p>
+
+<h3>E. Model-Selection Rule</h3>
+<p>As fixed in the proposal, the best model is the one with the strongest recall, F1 and ROC-AUC on the test set; if
+these disagree, the model with the highest F1 among those reaching recall ≥ 0.80 is chosen. Every model is scored
+exactly once on the same 1,015 test customers.</p>
+
+<h2>VII. System Implementation</h2>
+<h3>A. Repository Structure</h3>
+<p>The code is organised as a Python package with notebooks that import from it, so notebook results and the deployed
+API share identical logic (Table VI).</p>
+
+<p class="tcap"><span class="num">TABLE VI</span>Main Files and Their Roles</p>
+<table>
+<thead><tr><th>Path</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>src/data.py</code></td><td>Loading, label cleaning, de-duplication, stratified split</td></tr>
+<tr><td><code>src/features.py</code></td><td><code>FeatureEngineer</code> transformer</td></tr>
+<tr><td><code>src/pipeline.py</code></td><td><code>LabelNormalizer</code>, preprocessing, pipeline builder</td></tr>
+<tr><td><code>src/train.py</code></td><td>Feature experiment, tuning, thresholds, evaluation, saving</td></tr>
+<tr><td><code>src/evaluate.py</code></td><td>Metrics, selection rule, plots, feature ranking</td></tr>
+<tr><td><code>src/explain.py</code></td><td>SHAP contributions, plain-English factors, risk, actions</td></tr>
+<tr><td><code>app/</code></td><td>FastAPI app, Pydantic schemas, predictor, web form</td></tr>
+<tr><td><code>notebooks/</code></td><td>EDA, modelling, explainability (Colab-ready)</td></tr>
+<tr><td><code>tests/</code>, <code>postman/</code></td><td>30 pytest tests; 6-request Postman collection</td></tr>
+<tr><td><code>models/</code></td><td>Saved pipeline (1.26 MB) and JSON metadata</td></tr>
+</tbody></table>
+
+<h3>B. Deployment Architecture</h3>
+<p>The FastAPI service (Fig. 4) loads the saved pipeline and its metadata once at start-up and fails with an explicit
+message if training has not been run. It exposes <code>/health</code>, <code>/model-info</code>,
+<code>/predict</code>, <code>/predict/batch</code> and the auto-generated Swagger documentation at <code>/docs</code>.
+Request fields are the dataset's column names, which removes a whole class of mapping errors.</p>
+
+<figure>
+<svg viewBox="0 0 340 112" width="100%" xmlns="http://www.w3.org/2000/svg" font-size="8.2">
+  <defs><marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#000"/></marker></defs>
+  <g fill="#fff" stroke="#000" stroke-width="0.8">
+    <rect x="4" y="10" width="64" height="34" rx="4"/><rect x="88" y="10" width="76" height="34" rx="4"/>
+    <rect x="184" y="10" width="72" height="34" rx="4"/><rect x="274" y="10" width="62" height="34" rx="4"/>
+    <rect x="184" y="70" width="72" height="34" rx="4"/><rect x="88" y="70" width="76" height="34" rx="4"/>
+  </g>
+  <g stroke="#000" stroke-width="0.8" marker-end="url(#b)">
+    <line x1="68" y1="27" x2="86" y2="27"/><line x1="164" y1="27" x2="182" y2="27"/><line x1="256" y1="27" x2="272" y2="27"/>
+    <line x1="305" y1="44" x2="258" y2="80"/><line x1="184" y1="87" x2="166" y2="87"/><line x1="100" y1="70" x2="40" y2="46"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="36" y="25">Web form /</text><text x="36" y="35">Postman</text>
+    <text x="126" y="25">FastAPI /predict</text><text x="126" y="35">Pydantic validation</text>
+    <text x="220" y="25">Predictor</text><text x="220" y="35">(loaded once)</text>
+    <text x="305" y="25">Saved</text><text x="305" y="35">pipeline</text>
+    <text x="220" y="84">TreeSHAP</text><text x="220" y="94">contributions</text>
+    <text x="126" y="84">Risk band, top-3</text><text x="126" y="94">factors, action</text>
+  </g>
+</svg>
+<figcaption><b>Fig. 4.</b> Request flow of the deployed demonstration.</figcaption>
+</figure>
+
+<h3>C. Input Validation</h3>
+<p>Pydantic enforces types and domains (e.g. <code>CityTier</code> ∈ {1, 2, 3}, <code>SatisfactionScore</code> ∈
+1..5, <code>Complain</code> ∈ {0, 1}), rejects unknown fields such as the target itself, accepts <code>null</code> for
+fields that can be missing in real data, maps aliases such as <code>"COD"</code> to their canonical labels, and rejects
+values above the largest value seen in training. Invalid requests return HTTP 422 with one readable message per field.</p>
+
+<h3>D. Prediction and Explanation Procedure</h3>
+<p>Algorithm 1 summarises how one request is answered.</p>
+<div class="algo">
+<div class="head"><b>Algorithm 1</b> Predict and explain one customer</div>
+<ol>
+<li>Validate the request; normalise category labels.</li>
+<li><i>p̂</i> ← pipeline.predict_proba(<i>x</i>)</li>
+<li>label ← Churn if <i>p̂</i> ≥ <i>τ</i>* else Not churn</li>
+<li>risk ← LOW if <i>p̂</i> &lt; 0.30; MEDIUM if <i>p̂</i> &lt; 0.60; else HIGH</li>
+<li><i>z</i> ← preprocessing steps of the pipeline applied to <i>x</i></li>
+<li><i>φ</i> ← TreeSHAP(model, <i>z</i>) &nbsp;(one value per encoded column)</li>
+<li>Sum <i>φ</i> over one-hot, indicator and engineered columns back to the 18 original fields</li>
+<li>If risk = LOW: pick the 3 most negative fields (“reasons to stay”); else the 3 most positive</li>
+<li>Render each field as text by comparing its value with the training median</li>
+<li>Choose the action for the risk level, refined by the top factor</li>
+<li><b>return</b> probability, label, risk, factors, action</li>
+</ol>
+</div>
+
+<h3>E. Web Interface</h3>
+<p>The single-page form (Fig. 5) groups inputs by the proposal's feature groups, builds its dropdowns and numeric
+limits from the model metadata, and offers buttons that load two real test-set customers. The result card shows the
+risk badge, a probability gauge with the risk bands and threshold, the top three factors and the suggested action. A
+second tab reproduces the model comparison and key figures. The page has no external dependencies and works offline.</p>
+
+</div><!-- /cols -->
+
+<figure class="span" style="margin-top:4pt">
+<img src="fig_webform.png" style="width:66%; border:0.5pt solid #999">
+<figcaption><b>Fig. 5.</b> Web form with the prediction for a real test-set customer who churned (probability 0.998, HIGH risk).</figcaption>
+</figure>
+
+<div class="cols">
+
+<h2>VIII. Results</h2>
+<h3>A. Test-Set Comparison</h3>
+<p>Table VII reports every model on the identical held-out test set, each at its own training-derived threshold.</p>
+
+</div>
+
+<p class="tcap span"><span class="num">TABLE VII</span>Model Comparison on the Held-Out Test Set (1,015 Customers, 168 Churners), Sorted by Recall, F1 and ROC-AUC</p>
+<table class="span" style="font-size:8pt">
+<thead><tr><th>Model</th><th class="r">Threshold</th><th class="r">Accuracy</th><th class="r">Precision</th><th class="r">Recall</th><th class="r">F1</th><th class="r">ROC-AUC</th><th class="r">TP</th><th class="r">FN</th><th class="r">FP</th><th class="r">TN</th></tr></thead>
+<tbody>
+<tr><td>KNN</td><td class="r">0.35</td><td class="r">0.960</td><td class="r">0.843</td><td class="r">0.929</td><td class="r">0.884</td><td class="r">0.969</td><td class="r">156</td><td class="r">12</td><td class="r">29</td><td class="r">818</td></tr>
+<tr class="best"><td>XGBoost (chosen)</td><td class="r">0.50</td><td class="r">0.974</td><td class="r">0.928</td><td class="r">0.917</td><td class="r">0.922</td><td class="r">0.985</td><td class="r">154</td><td class="r">14</td><td class="r">12</td><td class="r">835</td></tr>
+<tr><td>Random Forest</td><td class="r">0.52</td><td class="r">0.970</td><td class="r">0.901</td><td class="r">0.917</td><td class="r">0.909</td><td class="r">0.989</td><td class="r">154</td><td class="r">14</td><td class="r">17</td><td class="r">830</td></tr>
+<tr><td>Decision Tree</td><td class="r">0.95</td><td class="r">0.952</td><td class="r">0.844</td><td class="r">0.869</td><td class="r">0.856</td><td class="r">0.919</td><td class="r">146</td><td class="r">22</td><td class="r">27</td><td class="r">820</td></tr>
+<tr><td>Logistic Regression (baseline)</td><td class="r">0.56</td><td class="r">0.863</td><td class="r">0.559</td><td class="r">0.821</td><td class="r">0.665</td><td class="r">0.898</td><td class="r">138</td><td class="r">30</td><td class="r">109</td><td class="r">738</td></tr>
+<tr><td>Dummy (majority)</td><td class="r">0.50</td><td class="r">0.835</td><td class="r">0.000</td><td class="r">0.000</td><td class="r">0.000</td><td class="r">0.500</td><td class="r">0</td><td class="r">168</td><td class="r">0</td><td class="r">847</td></tr>
+</tbody></table>
+
+<div class="cols">
+
+<p>All five learned models clearly outperform the dummy floor, whose 83.5% accuracy with zero churners caught
+illustrates why accuracy is not used for selection. The three tree-based ensembles and KNN dominate the linear baseline
+(Fig. 6).</p>
+
+<figure>
+<img src="../figures/roc_curves_all.png" style="width:92%">
+<figcaption><b>Fig. 6.</b> ROC curves of the five models on the test set.</figcaption>
+</figure>
+
+<h3>B. Choice of the Final Model</h3>
+<p>The three selection metrics favour different models: KNN has the highest recall (0.929), Random Forest the highest
+ROC-AUC (0.989) and XGBoost the highest F1 (0.922). Under the selection rule all three exceed the recall target, so the
+highest F1 decides in favour of <b>XGBoost</b>. In practical terms, KNN would catch two more churners at the cost of 17
+additional false alarms, while Random Forest's 0.004 advantage in ROC-AUC comes with a lower F1 and five more false
+alarms. XGBoost catches 154 of the 168 churners while raising only 12 false alarms (Fig. 7).</p>
+
+<figure>
+<img src="../figures/confusion_matrix_xgboost.png" style="width:62%">
+<figcaption><b>Fig. 7.</b> Confusion matrix of XGBoost on the test set.</figcaption>
+</figure>
+
+<h3>C. Cross-Validation Stability</h3>
+<p>Table VIII shows that XGBoost is also the best model in 5-fold cross-validation on the training set on every metric,
+with small standard deviations, so the choice does not depend on one favourable test split.</p>
+
+<p class="tcap"><span class="num">TABLE VIII</span>5-Fold CV on the Training Set (Mean ± SD, Threshold 0.5)</p>
+<table>
+<thead><tr><th>Model</th><th class="r">F1</th><th class="r">Recall</th><th class="r">ROC-AUC</th></tr></thead>
+<tbody>
+<tr class="best"><td>XGBoost</td><td class="r">0.879 ± 0.015</td><td class="r">0.871 ± 0.023</td><td class="r">0.976 ± 0.009</td></tr>
+<tr><td>Random Forest</td><td class="r">0.847 ± 0.016</td><td class="r">0.845 ± 0.024</td><td class="r">0.972 ± 0.008</td></tr>
+<tr><td>Decision Tree</td><td class="r">0.771 ± 0.023</td><td class="r">0.764 ± 0.031</td><td class="r">0.860 ± 0.016</td></tr>
+<tr><td>KNN</td><td class="r">0.749 ± 0.023</td><td class="r">0.685 ± 0.035</td><td class="r">0.924 ± 0.013</td></tr>
+<tr><td>Log. Regression</td><td class="r">0.642 ± 0.026</td><td class="r">0.832 ± 0.044</td><td class="r">0.913 ± 0.014</td></tr>
+</tbody></table>
+
+<h3>D. Effect of Threshold Tuning</h3>
+<p>Threshold tuning matters most for the unweighted KNN: at the default <i>τ</i> = 0.5 its test recall is only 0.798
+(F1 0.830), whereas the training-derived <i>τ</i> = 0.35 raises recall to 0.929 (F1 0.884). For XGBoost the selected
+threshold coincides with 0.5 because <code>scale_pos_weight</code> already balances the classes.</p>
+
+<h2>IX. Feature Ranking and Explanations</h2>
+<h3>A. Global Feature Ranking</h3>
+<p>Table IX combines permutation importance on the test set with the mean absolute SHAP value per original field for
+the chosen model.</p>
+
+<p class="tcap"><span class="num">TABLE IX</span>Top Churn Factors (XGBoost)</p>
+<table>
+<thead><tr><th>Field</th><th class="r">Perm. ΔAUC</th><th class="r">Mean |SHAP|</th><th>Direction</th></tr></thead>
+<tbody>
+<tr><td>Tenure</td><td class="r">0.181</td><td class="r">2.90</td><td>short → churn</td></tr>
+<tr><td>Complain</td><td class="r">0.044</td><td class="r">1.23</td><td>complaint → churn</td></tr>
+<tr><td>NumberOfAddress</td><td class="r">0.032</td><td class="r">1.03</td><td>more → churn</td></tr>
+<tr><td>WarehouseToHome</td><td class="r">0.014</td><td class="r">0.63</td><td>farther → churn</td></tr>
+<tr><td>SatisfactionScore</td><td class="r">0.013</td><td class="r">0.61</td><td>higher → churn</td></tr>
+<tr><td>DaySinceLastOrder</td><td class="r">0.011</td><td class="r">0.61</td><td>recent → churn</td></tr>
+<tr><td>CashbackAmount</td><td class="r">0.009</td><td class="r">0.89</td><td>low → churn</td></tr>
+<tr><td>MaritalStatus</td><td class="r">0.009</td><td class="r">0.76</td><td>single → churn</td></tr>
+</tbody></table>
+
+<p>All methods agree that tenure and complaints dominate (Fig. 8). The directions learned by the model match the EDA,
+including the two counter-intuitive patterns. XGBoost's built-in split-gain importance ranked
+<code>PreferedOrderCat</code> and <code>PreferredPaymentMode</code> much higher than permutation importance did; since
+gain-based importances are known to favour features used in many splits, we rely on permutation importance and SHAP.</p>
+
+<figure>
+<img src="../figures/shap_summary_best.png" style="width:100%">
+<figcaption><b>Fig. 8.</b> SHAP summary for XGBoost on the test set; each dot is one customer, right of zero pushes towards churn.</figcaption>
+</figure>
+
+<h3>B. Worked Explanation Example</h3>
+<p>Consider test customer #53672, who did churn: tenure 1 month, a complaint last month, payment by e-wallet. The model's
+expected output is <i>φ</i><sub>0</sub> ≈ 0 log-odds (a 50% baseline, a consequence of class weighting). The field
+contributions are <i>φ</i><sub>Tenure</sub> = +3.78, <i>φ</i><sub>Complain</sub> = +2.26 and
+<i>φ</i><sub>Payment</sub> = +0.95, while the remaining 16 fields sum to −0.76, so by (5)</p>
+<div class="eq"><math display="block"><mtext>logit</mtext><mo>&#8289;</mo><mover><mi>p</mi><mo>^</mo></mover><mo>≈</mo><mn>0</mn><mo>+</mo><mn>3.78</mn><mo>+</mo><mn>2.26</mn><mo>+</mo><mn>0.95</mn><mo>−</mo><mn>0.76</mn><mo>=</mo><mn>6.23</mn><mo>,</mo></math><span class="n"></span></div>
+<div class="eq"><math display="block"><mover><mi>p</mi><mo>^</mo></mover><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>6.23</mn></mrow></msup></mrow></mfrac><mo>≈</mo><mn>0.998</mn><mo>,</mo></math><span class="n">(7)</span></div>
+<p class="noindent">which is exactly the probability returned by the API. The service presents this as:</p>
+<pre class="code">Customer #53672                    HIGH RISK
+Churn probability                  1.00
+Top factors
+  • Short tenure (1 month)          +3.78
+  • Complaint filed recently        +2.26
+  • Pays by E wallet                +0.95
+Suggested action: Send a retention offer and
+schedule a support call; add the customer to
+the new-customer onboarding programme</pre>
+<p>For a loyal test customer (tenure 14 months, no complaint) the same procedure yields <i>p̂</i> = 0.0004 (LOW), with
+“long tenure (−3.72)” and “no complaint (−1.17)” reported as the main reasons to stay.</p>
+
+<h2>X. Error Analysis and Fairness</h2>
+<h3>A. Error Analysis</h3>
+<p>XGBoost makes 14 false negatives and 12 false positives. The missed churners resemble loyal customers: 79% had no
+complaint and their median tenure is 4.5 months, against 1 month for correctly caught churners. Most receive very low
+probabilities (median 0.08, maximum 0.37), so lowering the threshold would not recover them without many false alarms;
+the data appear to contain no strong signal for this group. The false alarms are mostly brand-new customers (median
+tenure 1 month)—precisely the profile that usually churns—so a retention offer to them is an inexpensive mistake.</p>
+
+<h3>B. Fairness Check</h3>
+<p><code>Gender</code> and <code>MaritalStatus</code> are personal attributes. Table X compares the chosen model with
+the same model retrained without them, and reports per-group performance.</p>
+
+<p class="tcap"><span class="num">TABLE X</span>Fairness Check on the Test Set</p>
+<table>
+<thead><tr><th>Setting / group</th><th class="r">Precision</th><th class="r">Recall</th><th class="r">F1</th></tr></thead>
+<tbody>
+<tr><td>With both attributes (chosen)</td><td class="r">0.928</td><td class="r">0.917</td><td class="r">0.922</td></tr>
+<tr><td>Without both attributes</td><td class="r">0.884</td><td class="r">0.905</td><td class="r">0.894</td></tr>
+<tr><td>Female (<i>n</i> = 416)</td><td class="r">0.945</td><td class="r">0.908</td><td class="r">0.926</td></tr>
+<tr><td>Male (<i>n</i> = 599)</td><td class="r">0.914</td><td class="r">0.924</td><td class="r">0.919</td></tr>
+<tr><td>Married (<i>n</i> = 532)</td><td class="r">0.864</td><td class="r">0.850</td><td class="r">0.857</td></tr>
+<tr><td>Single (<i>n</i> = 327)</td><td class="r">0.951</td><td class="r">0.951</td><td class="r">0.951</td></tr>
+<tr><td>Divorced (<i>n</i> = 156)</td><td class="r">1.000</td><td class="r">0.962</td><td class="r">0.980</td></tr>
+</tbody></table>
+
+<p>Removing the two attributes costs about 0.03 F1 and two more missed churners while ROC-AUC is unchanged (0.986), so
+they carry some signal but are not essential. Recall is similar for women and men; it is lower for married customers,
+who churn less often, so the model sees fewer married churners. Whether such attributes may be used is a business and
+ethical decision; the reduced model is a reasonable alternative.</p>
+
+<h2>XI. Reproducibility and Testing</h2>
+<h3>A. Reproducibility</h3>
+<p>A single command reproduces every artefact from the raw file—cleaned data, split, tuned models, thresholds,
+comparison tables, figures, saved pipeline and metadata. All random processes use seed 42; two consecutive runs
+produced byte-identical comparison tables. Library versions are recorded in the model metadata (scikit-learn 1.9.1,
+XGBoost 3.2.0, SHAP 0.51.0, pandas 3.1.2). The dataset itself is not redistributed, for licence reasons.</p>
+<pre class="code">python -m venv .venv &amp;&amp; .venv\Scripts\activate
+pip install -r requirements.txt
+python -m src.train          # train, evaluate, save
+uvicorn app.main:app         # http://127.0.0.1:8000
+pytest -q                    # 30 tests</pre>
+
+<h3>B. Automated Tests</h3>
+<p>The test suite (Table XI) covers data handling, leakage, feature engineering and the API. A fresh clone without the
+dataset runs the 23 data-independent tests, including all API tests on the committed model.</p>
+
+<p class="tcap"><span class="num">TABLE XI</span>Automated Test Coverage</p>
+<table>
+<thead><tr><th>File</th><th class="r">Tests</th><th>What is checked</th></tr></thead>
+<tbody>
+<tr><td><code>test_pipeline.py</code></td><td class="r">8</td><td>Label merge, de-duplication, stratified disjoint reproducible split, no leakage, single-row and unseen-category prediction</td></tr>
+<tr><td><code>test_features.py</code></td><td class="r">4</td><td>Formulas, missing inputs, selection, invalid names</td></tr>
+<tr><td><code>test_api.py</code></td><td class="r">18</td><td>Health, metadata, page, valid/invalid predictions, aliases, nulls, 422 messages, batch, parity with training</td></tr>
+</tbody></table>
+<p>A Postman collection with six requests and response assertions (status codes, probability range, risk level, 422
+field messages) complements the unit tests.</p>
+
+<h2>XII. Critical Evaluation</h2>
+<h3>A. Strengths</h3>
+<ul>
+<li>The full pipeline is leakage-free by construction and verified by tests; the test set is touched once.</li>
+<li>Five algorithms are compared fairly on identical data, with training-derived thresholds and a pre-registered selection rule.</li>
+<li>The chosen model exceeds every success criterion, and cross-validation corroborates the choice.</li>
+<li>Every prediction is explained in business language with exact, additive SHAP attributions.</li>
+<li>Training and serving share one saved object, so the demonstration reproduces the evaluated model exactly.</li>
+<li>The work is reproducible from one command, documented, and covered by 30 automated tests.</li>
+</ul>
+
+<h3>B. Weaknesses</h3>
+<p>Table XII lists the main weaknesses we identified in our own work.</p>
+
+<p class="tcap"><span class="num">TABLE XII</span>Key Weaknesses</p>
+<table>
+<thead><tr><th>Issue</th><th>Severity</th><th>Impact</th></tr></thead>
+<tbody>
+<tr><td>Test set also used to pick the winner</td><td>Medium</td><td>Test scores slightly optimistic; CV (F1 0.879) is the conservative estimate</td></tr>
+<tr><td>Uncalibrated probabilities</td><td>Medium</td><td>Many outputs near 0 or 1; risk bands may be over-confident</td></tr>
+<tr><td>Single snapshot dataset</td><td>High</td><td>No time dimension; generalisation to other shops unknown</td></tr>
+<tr><td>Personal attributes used</td><td>Medium</td><td>Fairness concern (Section X-B)</td></tr>
+<tr><td>Imputed values explained as real</td><td>Low</td><td>A missing tenure is imputed to the median and can appear as a “reason to stay”</td></tr>
+<tr><td>Swagger UI needs internet</td><td>Low</td><td>Only the web form is fully offline</td></tr>
+</tbody></table>
+
+<h3>C. Threats to Validity</h3>
+<ul>
+<li><b>External validity:</b> one anonymous company; behaviour and churn definitions differ between businesses.</li>
+<li><b>Label semantics:</b> the counter-intuitive patterns suggest that the churn label or snapshot date may encode
+business rules we cannot observe.</li>
+<li><b>Associations, not causes:</b> SHAP explains the model, not the customer; acting on a factor need not change behaviour.</li>
+</ul>
+
+<h3>D. Ethical Reflection</h3>
+<p>A clean probability gauge can look more authoritative than the evidence warrants. The interface therefore labels
+itself a demonstration, exposes the reasons behind each score, and the report documents the fairness trade-off. Any
+real use should treat predictions as decision support for retention offers, never as grounds for treating customers
+worse.</p>
+
+<h2>XIII. Future Work</h2>
+<ul>
+<li>Probability calibration (Platt or isotonic) and cost-sensitive threshold selection based on offer cost and customer value.</li>
+<li>Temporal data and survival models to predict <i>when</i> a customer will churn.</li>
+<li>A hosted deployment with real-time scoring, monitoring and periodic retraining for data drift.</li>
+<li>A retention recommender that suggests the most effective offer per customer.</li>
+<li>Stronger models (tuned stacked ensembles, neural networks) evaluated with nested cross-validation.</li>
+</ul>
+
+<h2>XIV. Conclusion</h2>
+<p>This project delivered a complete, explainable churn prediction system for e-commerce customers. Exploratory analysis
+showed that churn is concentrated among new customers and those who complain, and revealed counter-intuitive patterns
+that changed the feature design. A leakage-free pipeline, five fairly compared algorithms and a recall-first selection
+rule led to an XGBoost model that catches 91.7% of churners with 92.8% precision (F1 0.922, ROC-AUC 0.985) on unseen
+customers, far ahead of the logistic-regression baseline. Tenure and complaints are the dominant factors, and every
+prediction is delivered with a risk level, plain-English reasons and a suggested action through a tested REST API and
+web form. The main limitations—a single snapshot dataset, uncalibrated probabilities and the use of personal
+attributes—are documented, and they define a clear path towards a production-grade retention tool.</p>
+
+<h2>Acknowledgment</h2>
+<p class="noindent"><span class="ph">[Edit to match your course policy.]</span> An AI coding assistant (Claude, by Anthropic)
+was used to help write code, generate figures and draft this report. All numbers, tables and figures were produced by
+running the project code on the dataset, and the team reviewed the results and text.</p>
+
+<h2>References</h2>
+<div class="refs">
+<p>[1] W. Verbeke, K. Dejaeger, D. Martens, J. Hur, and B. Baesens, “New insights into churn prediction in the
+telecommunication sector: A profit driven data mining approach,” <i>European Journal of Operational Research</i>,
+vol. 218, no. 1, pp. 211–229, 2012.</p>
+<p>[2] D. R. Cox, “The regression analysis of binary sequences,” <i>Journal of the Royal Statistical Society: Series B</i>,
+vol. 20, no. 2, pp. 215–242, 1958.</p>
+<p>[3] L. Breiman, J. H. Friedman, R. A. Olshen, and C. J. Stone, <i>Classification and Regression Trees</i>. Belmont,
+CA, USA: Wadsworth, 1984.</p>
+<p>[4] L. Breiman, “Random forests,” <i>Machine Learning</i>, vol. 45, no. 1, pp. 5–32, 2001.</p>
+<p>[5] T. Cover and P. Hart, “Nearest neighbor pattern classification,” <i>IEEE Transactions on Information Theory</i>,
+vol. 13, no. 1, pp. 21–27, 1967.</p>
+<p>[6] T. Chen and C. Guestrin, “XGBoost: A scalable tree boosting system,” in <i>Proc. 22nd ACM SIGKDD Int. Conf. on
+Knowledge Discovery and Data Mining</i>, 2016, pp. 785–794.</p>
+<p>[7] H. He and E. A. Garcia, “Learning from imbalanced data,” <i>IEEE Transactions on Knowledge and Data
+Engineering</i>, vol. 21, no. 9, pp. 1263–1284, 2009.</p>
+<p>[8] T. Fawcett, “An introduction to ROC analysis,” <i>Pattern Recognition Letters</i>, vol. 27, no. 8, pp. 861–874, 2006.</p>
+<p>[9] T. Saito and M. Rehmsmeier, “The precision-recall plot is more informative than the ROC plot when evaluating
+binary classifiers on imbalanced datasets,” <i>PLoS ONE</i>, vol. 10, no. 3, e0118432, 2015.</p>
+<p>[10] S. M. Lundberg and S.-I. Lee, “A unified approach to interpreting model predictions,” in <i>Advances in Neural
+Information Processing Systems 30</i>, 2017, pp. 4765–4774.</p>
+<p>[11] S. M. Lundberg <i>et al.</i>, “From local explanations to global understanding with explainable AI for trees,”
+<i>Nature Machine Intelligence</i>, vol. 2, no. 1, pp. 56–67, 2020.</p>
+<p>[12] F. Pedregosa <i>et al.</i>, “Scikit-learn: Machine learning in Python,” <i>Journal of Machine Learning Research</i>,
+vol. 12, pp. 2825–2830, 2011.</p>
+<p>[13] “FastAPI Documentation.” [Online]. Available: https://fastapi.tiangolo.com/</p>
+<p>[14] A. Verma, “Ecommerce Customer Churn Analysis and Prediction,” Kaggle dataset. [Online]. Available:
+https://www.kaggle.com/datasets/ankitverma2010/ecommerce-customer-churn-analysis-and-prediction</p>
+</div>
+
+</div><!-- /cols -->
+</body>
+</html>
