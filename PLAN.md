@@ -43,16 +43,16 @@ is realistic, or stretch it to match the 7-week course schedule.
 - [x] `src/data.py::load_raw()` — xlsx (sheet `E Comm`) or CSV fallback; clear error if file missing
 - [x] Sanity check: shape 5630×20, dtypes, missing counts, category values, churn rate, duplicates
 - [x] Update CLAUDE.md §2 if the real data differs
-- [ ] Decide how to handle the 556 duplicate rows (team decision)
+- [x] Duplicates: drop before splitting (decision A) — 557 rows removed, 5,073 left
 - **Checkpoint:** show the sanity-check numbers
 
 ## Phase 2 — Preprocessing (Week 2)
 
-- [ ] `clean_labels()` — Phone→Mobile Phone, CC→Credit Card, COD→Cash on Delivery, Mobile→Mobile Phone
-- [ ] `split()` — 80/20 stratified, seed 42 → `data/processed/split.json`
-- [ ] `src/pipeline.py` — `build_preprocessor()` (median impute + scale / mode impute + one-hot), `build_pipeline(model)`
-- [ ] Optional `MissingIndicator` experiment
-- [ ] `tests/test_pipeline.py` — fits, no leakage (transformers fitted on train only), predicts on 1 row
+- [x] `clean_labels()` — Phone→Mobile Phone, CC→Credit Card, COD→Cash on Delivery, Mobile→Mobile Phone
+- [x] `split()` — 80/20 stratified, seed 42 → `data/processed/split.json`
+- [x] `src/pipeline.py` — `build_preprocessor()` (median impute + scale / mode impute + one-hot), `build_pipeline(model)`
+- [x] Optional `MissingIndicator` switch built in (`add_missing_indicator=True`); tested in Phase 4
+- [x] `tests/test_pipeline.py` — fits, no leakage (transformers fitted on train only), predicts on 1 row
 - **Checkpoint:** `pytest -q` green, split sizes + class balance per split
 
 ## Phase 3 — EDA (Week 3) → `notebooks/01_eda.ipynb`

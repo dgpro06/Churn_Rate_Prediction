@@ -115,7 +115,9 @@ Suggested action: send a retention offer
 > Ranges: Tenure 0–61 (median 9; note **0** exists), WarehouseToHome 5–127, HourSpendOnApp 0–5,
 > NumberOfAddress 1–22, OrderAmountHikeFromlastYear 11–26, CouponUsed 0–16, OrderCount 1–16,
 > DaySinceLastOrder 0–46, CashbackAmount 0–325. **556 duplicate rows** ignoring CustomerID (each a pair,
-> no conflicting labels); 5,074 unique rows, churn 16.57%. CustomerIDs are all unique.
+> no conflicting labels); CustomerIDs are all unique. After label normalisation 1 more pair matches,
+> so **557 rows are dropped → 5,073 rows** (decision 2026-12-07: drop before splitting, to avoid train/test copies).
+> Split: train 4,058 (churn 16.58%), test 1,015 (churn 16.55%).
 
 ### 2.3 Known data issues to handle
 1. **Missing values** in 7 columns: `Tenure`, `WarehouseToHome`, `HourSpendOnApp`, `OrderAmountHikeFromlastYear`,
