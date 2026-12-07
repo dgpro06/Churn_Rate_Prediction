@@ -57,17 +57,18 @@ is realistic, or stretch it to match the 7-week course schedule.
 
 ## Phase 3 — EDA (Week 3) → `notebooks/01_eda.ipynb`
 
-- [ ] Colab setup cell (pip install + dataset upload)
-- [ ] Overview table (dtypes, missing %, unique)
-- [ ] Churn balance bar chart
-- [ ] Missing-value chart
-- [ ] Numeric features: histograms/KDE + box plots by churn
-- [ ] Churn rate per category (Complain, SatisfactionScore, PaymentMode, CityTier, MaritalStatus, LoginDevice, OrderCat)
-- [ ] Tenure buckets (0–1, 2–6, 7–12, 13–24, 25+) vs churn rate
-- [ ] Correlation heatmap + correlation with Churn
-- [ ] Charts grouped by Activity / Satisfaction / Value / Profile
-- [ ] "Key findings" cell: 5–8 bullets, each backed by a real number
-- [ ] All figures saved to `reports/figures/`
+- [x] Colab setup cell (pip install + dataset upload)
+- [x] Overview table (dtypes, missing %, unique)
+- [x] Churn balance bar chart
+- [x] Missing-value chart
+- [x] Numeric features: histograms/KDE + box plots by churn
+- [x] Churn rate per category (Complain, SatisfactionScore, PaymentMode, CityTier, MaritalStatus, LoginDevice, OrderCat)
+- [x] Tenure buckets (0–1, 2–6, 7–12, 13–24, 25+) vs churn rate
+- [x] Correlation heatmap + correlation with Churn
+- [x] Charts grouped by Activity / Satisfaction / Value / Profile
+- [x] "Key findings" cell: 5–8 bullets, each backed by a real number
+- [x] All figures saved to `reports/figures/`
+- Note: pattern charts use the training split only (no test-set peeking); 12 figures `reports/figures/eda_*.png`
 - **Checkpoint:** findings + figures for review
 
 ## Phase 4 — Model development (Weeks 4–5)
