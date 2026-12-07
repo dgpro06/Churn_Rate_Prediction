@@ -1,0 +1,9 @@
+experiment,LR roc_auc,LR f1,XGB roc_auc,XGB f1,mean roc_auc
+baseline (no extras),0.8929,0.5886,0.9732,0.8623,0.9331
++ missing-value indicators,0.8973,0.5985,0.9728,0.8583,0.9351
++ CashbackPerOrder,0.897,0.5954,0.971,0.8568,0.934
++ CouponsPerOrder,0.8971,0.5971,0.9725,0.8539,0.9348
++ IsNewCustomer,0.9099,0.6284,0.9728,0.8583,0.9413
++ OrderedInLastDay,0.9017,0.6086,0.9728,0.8583,0.9373
++ ComplainAndNew,0.8984,0.605,0.9723,0.8648,0.9353
+"final: IsNewCustomer, OrderedInLastDay + indicators",0.913,0.642,0.9728,0.8583,0.9429

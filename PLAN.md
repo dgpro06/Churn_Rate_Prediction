@@ -73,12 +73,12 @@ is realistic, or stretch it to match the 7-week course schedule.
 
 ## Phase 4 — Model development (Weeks 4–5)
 
-- [ ] `src/features.py::FeatureEngineer` — CashbackPerOrder, CouponsPerOrder, IsNewCustomer, RecentlyInactive,
-      LowSatisfactionAndComplaint (direction checked in EDA); keep only those that help in CV
-- [ ] `src/train.py` — Dummy, LR, Decision Tree, Random Forest, KNN, XGBoost with the §4 grids, 5-fold stratified CV on train only
-- [ ] Imbalance: class weights / `scale_pos_weight`; threshold tuned on out-of-fold train predictions (F1 max, recall ≥ 0.80)
-- [ ] Optional SMOTE experiment (inside CV)
-- [ ] `notebooks/02_modelling.ipynb` importing from `src/`
+- [x] `src/features.py::FeatureEngineer` — 5 candidates tested by CV; kept IsNewCustomer, OrderedInLastDay + missing indicators
+      (RecentlyInactive replaced by OrderedInLastDay: EDA showed recent buyers churn more)
+- [x] `src/train.py` — Dummy, LR, Decision Tree, Random Forest, KNN, XGBoost with the §4 grids, 5-fold stratified CV on train only
+- [x] Imbalance: class weights / `scale_pos_weight`; threshold tuned on out-of-fold train predictions (F1 max, recall ≥ 0.80)
+- [x] SMOTE not needed: class weights + threshold tuning already give recall ≥ 0.80 (skipped, documented)
+- [ ] `notebooks/02_modelling.ipynb` importing from `src/` (built in Phase 5, together with the plots)
 - **Checkpoint:** comparison table + recommended best model with a one-paragraph justification
 
 ## Phase 5 — Evaluation & explanation (Week 6, part 1)

@@ -1,0 +1,59 @@
+{
+  "Dummy (majority)": {
+    "params": {},
+    "threshold": 0.5,
+    "oof_recall": 0.0,
+    "oof_f1": 0.0,
+    "met_min_recall": false
+  },
+  "Logistic Regression": {
+    "params": {
+      "C": 1
+    },
+    "threshold": 0.56,
+    "oof_recall": 0.8053491827637445,
+    "oof_f1": 0.6629969418960244,
+    "met_min_recall": true
+  },
+  "Decision Tree": {
+    "params": {
+      "max_depth": null,
+      "min_samples_leaf": 1
+    },
+    "threshold": 0.95,
+    "oof_recall": 0.763744427934621,
+    "oof_f1": 0.7711927981995499,
+    "met_min_recall": false
+  },
+  "Random Forest": {
+    "params": {
+      "max_depth": null,
+      "n_estimators": 400
+    },
+    "threshold": 0.52,
+    "oof_recall": 0.836552748885587,
+    "oof_f1": 0.8459804658151766,
+    "met_min_recall": true
+  },
+  "KNN": {
+    "params": {
+      "n_neighbors": 3,
+      "weights": "distance"
+    },
+    "threshold": 0.35,
+    "oof_recall": 0.8112927191679049,
+    "oof_f1": 0.8137108792846498,
+    "met_min_recall": true
+  },
+  "XGBoost": {
+    "params": {
+      "learning_rate": 0.1,
+      "max_depth": 7,
+      "n_estimators": 400
+    },
+    "threshold": 0.5,
+    "oof_recall": 0.8707280832095097,
+    "oof_f1": 0.8792198049512379,
+    "met_min_recall": true
+  }
+}
