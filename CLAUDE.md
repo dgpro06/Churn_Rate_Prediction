@@ -108,6 +108,14 @@ Suggested action: send a retention offer
 
 > Values above are what public analyses of this dataset report. **Verify them in EDA** (print `df.dtypes`,
 > `df.isna().sum()`, `value_counts()` for every categorical) and update this table if anything differs.
+>
+> **Verified on the real file (2026-12-07, `python -m src.data`):** 5,630 × 20; all columns and category labels
+> as listed above. Churn = 948 (16.84%). Missing: Tenure 264, WarehouseToHome 251, HourSpendOnApp 255,
+> OrderAmountHikeFromlastYear 265, CouponUsed 256, OrderCount 258, DaySinceLastOrder 307 (4.5–5.5% each).
+> Ranges: Tenure 0–61 (median 9; note **0** exists), WarehouseToHome 5–127, HourSpendOnApp 0–5,
+> NumberOfAddress 1–22, OrderAmountHikeFromlastYear 11–26, CouponUsed 0–16, OrderCount 1–16,
+> DaySinceLastOrder 0–46, CashbackAmount 0–325. **556 duplicate rows** ignoring CustomerID (each a pair,
+> no conflicting labels); 5,074 unique rows, churn 16.57%. CustomerIDs are all unique.
 
 ### 2.3 Known data issues to handle
 1. **Missing values** in 7 columns: `Tenure`, `WarehouseToHome`, `HourSpendOnApp`, `OrderAmountHikeFromlastYear`,

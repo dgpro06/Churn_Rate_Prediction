@@ -7,7 +7,7 @@ Tick boxes as phases are approved.
 
 ## 0. Prerequisites (team — before Phase 1 can finish)
 
-- [ ] Download `E Commerce Dataset.xlsx` from Kaggle (ankitverma2010/ecommerce-customer-churn-analysis-and-prediction)
+- [x] Download `E Commerce Dataset.xlsx` from Kaggle (ankitverma2010/ecommerce-customer-churn-analysis-and-prediction)
       and place it at `data/raw/E Commerce Dataset.xlsx`. **Claude cannot download it and will not simulate data.**
 - [ ] Python 3.10+ installed (this machine: 3.11.6 ✔)
 - [ ] Postman installed (for Phase 6 screenshots)
@@ -36,13 +36,14 @@ is realistic, or stretch it to match the 7-week course schedule.
 
 ## Phase 1 — Dataset collection (Week 1)
 
-- [ ] `requirements.txt` (per CLAUDE.md §3)
-- [ ] `.venv` created, dependencies installed and verified
-- [ ] Folder skeleton from §5 (`src/`, `app/`, `notebooks/`, `models/`, `reports/figures/`, `postman/`, `tests/`)
-- [ ] `src/config.py` — paths, `RANDOM_STATE=42`, `TEST_SIZE=0.2`, column lists, label maps
-- [ ] `src/data.py::load_raw()` — xlsx (sheet `E Comm`) or CSV fallback; clear error if file missing
-- [ ] Sanity check: shape 5630×20, dtypes, missing counts, category values, churn rate, duplicates
-- [ ] Update CLAUDE.md §2 if the real data differs
+- [x] `requirements.txt` (per CLAUDE.md §3)
+- [x] `.venv` created, dependencies installed and verified
+- [x] Folder skeleton from §5 (`src/`, `app/`, `notebooks/`, `models/`, `reports/figures/`, `postman/`, `tests/`)
+- [x] `src/config.py` — paths, `RANDOM_STATE=42`, `TEST_SIZE=0.2`, column lists, label maps
+- [x] `src/data.py::load_raw()` — xlsx (sheet `E Comm`) or CSV fallback; clear error if file missing
+- [x] Sanity check: shape 5630×20, dtypes, missing counts, category values, churn rate, duplicates
+- [x] Update CLAUDE.md §2 if the real data differs
+- [ ] Decide how to handle the 556 duplicate rows (team decision)
 - **Checkpoint:** show the sanity-check numbers
 
 ## Phase 2 — Preprocessing (Week 2)
