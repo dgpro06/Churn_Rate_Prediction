@@ -1,0 +1,73 @@
+"""Project-wide settings for CSE440 · Customer Churn Prediction.
+
+Every path, seed and column list lives here so notebooks, training and the API
+all agree on the same definitions.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+# --- Paths -------------------------------------------------------------------
+ROOT_DIR: Path = Path(__file__).resolve().parents[1]
+DATA_DIR: Path = ROOT_DIR / "data"
+RAW_DIR: Path = DATA_DIR / "raw"
+PROCESSED_DIR: Path = DATA_DIR / "processed"
+MODELS_DIR: Path = ROOT_DIR / "models"
+REPORTS_DIR: Path = ROOT_DIR / "reports"
+FIGURES_DIR: Path = REPORTS_DIR / "figures"
+
+RAW_XLSX: Path = RAW_DIR / "E Commerce Dataset.xlsx"
+RAW_SHEET: str = "E Comm"  # the other sheet is the data dictionary
+SPLIT_FILE: Path = PROCESSED_DIR / "split.json"
+MODEL_FILE: Path = MODELS_DIR / "churn_model.joblib"
+METADATA_FILE: Path = MODELS_DIR / "model_metadata.json"
+
+# --- Reproducibility ---------------------------------------------------------
+RANDOM_STATE: int = 42
+TEST_SIZE: float = 0.2  # 80/20 split, stratified on the target
+
+# --- Columns (original Kaggle spelling kept on purpose, e.g. "PreferedOrderCat") ---
+ID_COL: str = "CustomerID"
+TARGET: str = "Churn"
+
+NUMERIC_COLS: list[str] = [
+    "Tenure",
+    "CityTier",  # ordinal 1-3, treated as a number
+    "WarehouseToHome",
+    "HourSpendOnApp",
+    "NumberOfDeviceRegistered",
+    "SatisfactionScore",  # ordinal 1-5
+    "NumberOfAddress",
+    "Complain",  # 0/1 flag
+    "OrderAmountHikeFromlastYear",
+    "CouponUsed",
+    "OrderCount",
+    "DaySinceLastOrder",
+    "CashbackAmount",
+]
+
+CATEGORICAL_COLS: list[str] = [
+    "PreferredLoginDevice",
+    "PreferredPaymentMode",
+    "Gender",
+    "PreferedOrderCat",
+    "MaritalStatus",
+]
+
+FEATURE_COLS: list[str] = NUMERIC_COLS + CATEGORICAL_COLS
+EXPECTED_COLUMNS: list[str] = [ID_COL, TARGET] + FEATURE_COLS
+
+# --- Label normalisation (same meaning, different spelling in the raw data) ---
+LABEL_MAPS: dict[str, dict[str, str]] = {
+    "PreferredLoginDevice": {"Phone": "Mobile Phone"},
+    "PreferredPaymentMode": {"CC": "Credit Card", "COD": "Cash on Delivery"},
+    "PreferedOrderCat": {"Mobile": "Mobile Phone"},
+}
+
+# --- Feature groups from the proposal (used in EDA charts and the report) ---
+FEATURE_GROUPS: dict[str, list[str]] = {
+    "Activity": ["Tenure", "OrderCount", "DaySinceLastOrder", "HourSpendOnApp"],
+    "Satisfaction": ["SatisfactionScore", "Complain"],
+    "Value": ["CashbackAmount", "CouponUsed", "OrderAmountHikeFromlastYear"],
+    "Profile": ["PreferredPaymentMode", "PreferredLoginDevice", "CityTier"],
+}
