@@ -78,20 +78,21 @@ is realistic, or stretch it to match the 7-week course schedule.
 - [x] `src/train.py` — Dummy, LR, Decision Tree, Random Forest, KNN, XGBoost with the §4 grids, 5-fold stratified CV on train only
 - [x] Imbalance: class weights / `scale_pos_weight`; threshold tuned on out-of-fold train predictions (F1 max, recall ≥ 0.80)
 - [x] SMOTE not needed: class weights + threshold tuning already give recall ≥ 0.80 (skipped, documented)
-- [ ] `notebooks/02_modelling.ipynb` importing from `src/` (built in Phase 5, together with the plots)
+- [x] `notebooks/02_modelling.ipynb` importing from `src/`
 - **Checkpoint:** comparison table + recommended best model with a one-paragraph justification
 
 ## Phase 5 — Evaluation & explanation (Week 6, part 1)
 
-- [ ] `src/evaluate.py` — Accuracy, Precision, Recall, F1, ROC-AUC, confusion matrix for every model on the same test set
-- [ ] `reports/model_comparison.csv` (sorted Recall → F1 → ROC-AUC)
-- [ ] Figures: `confusion_matrix_<model>.png`, `roc_curves_all.png`, `pr_curve_best.png`
-- [ ] Optional: CV mean ± std table
-- [ ] Feature ranking: RF/XGB importances, permutation importance (test), SHAP summary, LR coefficients; one-hot mapped back
-- [ ] `notebooks/03_explainability.ipynb` + error analysis
-- [ ] `src/explain.py` — per-row SHAP top-3 factors (+ fallback), plain-English templates vs training medians
-- [ ] Save `models/churn_model.joblib` + `models/model_metadata.json` (real metrics, threshold, risk bands, ranges, versions)
-- [ ] Fairness check: performance with/without Gender & MaritalStatus
+- [x] `src/evaluate.py` — Accuracy, Precision, Recall, F1, ROC-AUC, confusion matrix for every model on the same test set
+- [x] `reports/model_comparison.csv` (sorted Recall → F1 → ROC-AUC)
+- [x] Figures: `confusion_matrix_<model>.png`, `roc_curves_all.png`, `pr_curve_best.png`
+- [x] CV mean ± std table (`reports/cv_results.csv`)
+- [x] Feature ranking: RF/XGB importances, permutation importance (test), SHAP summary, LR coefficients; one-hot mapped back
+- [x] `notebooks/03_explainability.ipynb` + error analysis
+- [x] `src/explain.py` — per-row SHAP top-3 factors (+ fallback), plain-English templates vs training medians
+- [x] Save `models/churn_model.joblib` + `models/model_metadata.json` (real metrics, threshold, risk bands, ranges, versions)
+- [x] Fairness check: performance with/without Gender & MaritalStatus
+- Result: **XGBoost** chosen — test recall 0.917, F1 0.922, ROC-AUC 0.985 (threshold 0.50)
 - **Checkpoint:** metrics, plots, top features
 
 ## Phase 6 — API & demo (Week 6, part 2)

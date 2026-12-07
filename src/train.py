@@ -13,6 +13,9 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
+
+import joblib
 
 import numpy as np
 import pandas as pd
@@ -26,8 +29,9 @@ from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from src import config
-from src.data import get_xy, load_split
+from src.data import clean_labels, get_xy, load_split
 from src.evaluate import choose_threshold, compare_cv_table, comparison_table, compute_metrics, select_best
+from src.explain import DEFAULT_RISK_BANDS
 from src.features import ALL_ENGINEERED, FeatureEngineer
 from src.pipeline import build_pipeline
 
@@ -43,12 +47,13 @@ class FeatureSetup:
     engineered: list[str] = field(default_factory=list)
     missing_indicator: bool = False
 
-    def pipeline(self, model: BaseEstimator):
+    def pipeline(self, model: BaseEstimator, categorical_cols: list[str] | None = None):
         fe = FeatureEngineer(self.engineered) if self.engineered else None
         return build_pipeline(
             model,
             feature_engineer=fe,
             numeric_cols=config.NUMERIC_COLS + self.engineered,
+            categorical_cols=categorical_cols,
             add_missing_indicator=self.missing_indicator,
         )
 
@@ -227,5 +232,164 @@ def run_training() -> dict:
     }
 
 
+# ------------------------------------------------------------------ step 6-7: evaluate, explain, save
+def fairness_check(res: dict) -> pd.DataFrame:
+    """Does dropping Gender and MaritalStatus change performance? And is recall similar across groups?"""
+    best = res["trained"][res["best_name"]]
+    model = clone(best.pipeline[-1])
+    pipe = res["setup"].pipeline(model, categorical_cols=[c for c in config.CATEGORICAL_COLS
+                                                          if c not in ("Gender", "MaritalStatus")])
+    pipe.fit(res["X_train"], res["y_train"])
+    proba = pipe.predict_proba(res["X_test"])[:, 1]
+    rows = [
+        {"check": "with Gender + MaritalStatus (chosen model)", "group": "all",
+         **compute_metrics(res["y_test"], best.test_proba, best.threshold)},
+        {"check": "without Gender + MaritalStatus", "group": "all",
+         **compute_metrics(res["y_test"], proba, best.threshold)},
+    ]
+    for col in ("Gender", "MaritalStatus"):
+        groups = clean_labels(res["X_test"])[col]
+        for g in sorted(groups.unique()):
+            m = (groups == g).values
+            rows.append({"check": f"chosen model, by {col}", "group": f"{g} (n={m.sum()}, churners={int(res['y_test'][m].sum())})",
+                         **compute_metrics(res["y_test"][m], best.test_proba[m], best.threshold)})
+    df = pd.DataFrame(rows)
+    df.round(4).to_csv(config.REPORTS_DIR / "fairness_check.csv", index=False)
+    return df
+
+
+def build_metadata(res: dict, ranking: pd.DataFrame) -> dict:
+    """Everything the API and web form need, computed from the TRAINING data."""
+    import sklearn
+    import xgboost
+
+    best = res["trained"][res["best_name"]]
+    Xc = clean_labels(res["X_train"])
+    numeric_ranges = {
+        c: {"min": float(Xc[c].min()), "max": float(Xc[c].max()), "median": float(Xc[c].median()),
+            "integer": bool((Xc[c].dropna() % 1 == 0).all())}
+        for c in config.NUMERIC_COLS
+    }
+    cat_values = {c: sorted(Xc[c].dropna().unique().tolist()) for c in config.CATEGORICAL_COLS}
+    metrics = res["table"].loc[res["best_name"]]
+    return {
+        "project": "CSE440 · Customer Churn Prediction",
+        "model_name": res["best_name"],
+        "selection_reason": res["reason"],
+        "trained_at": datetime.now().isoformat(timespec="seconds"),
+        "threshold": best.threshold,
+        "threshold_info": best.threshold_info,
+        "risk_bands": DEFAULT_RISK_BANDS,
+        "best_params": best.best_params,
+        "test_metrics": {k: round(float(metrics[k]), 4) for k in ["accuracy", "precision", "recall", "f1", "roc_auc"]},
+        "confusion_matrix": {k: int(metrics[k]) for k in ["tp", "tn", "fp", "fn"]},
+        "cv_metrics": {m: {"mean": round(float(v[0]), 4), "std": round(float(v[1]), 4)} for m, v in best.cv.items()},
+        "comparison": res["table"].round(4).reset_index().to_dict(orient="records"),
+        "feature_columns": config.FEATURE_COLS,
+        "numeric_columns": config.NUMERIC_COLS,
+        "categorical_columns": config.CATEGORICAL_COLS,
+        "engineered_features": res["setup"].engineered,
+        "missing_indicators": res["setup"].missing_indicator,
+        "numeric_ranges": numeric_ranges,
+        "categorical_values": cat_values,
+        "label_aliases": config.LABEL_MAPS,
+        "feature_groups": config.FEATURE_GROUPS,
+        "global_importance": ranking.head(15).round(4).to_dict(orient="records"),
+        "n_train": int(len(res["X_train"])),
+        "n_test": int(len(res["X_test"])),
+        "random_state": config.RANDOM_STATE,
+        "sklearn_version": sklearn.__version__,
+        "xgboost_version": xgboost.__version__,
+        "pandas_version": pd.__version__,
+    }
+
+
+def _median_row(df: pd.DataFrame) -> pd.Series:
+    """The row whose probability is the group's median (a typical case, deterministic)."""
+    ordered = df.sort_values(["proba", config.ID_COL])
+    return ordered.iloc[len(ordered) // 2]
+
+
+def pick_examples(res: dict) -> dict:
+    """Two real test-set customers for the demo buttons: a churner predicted HIGH and a loyal one predicted LOW."""
+    best = res["trained"][res["best_name"]]
+    df = res["test_df"].copy()
+    df["proba"] = best.test_proba
+    high = df[(df[config.TARGET] == 1) & (df["proba"] >= DEFAULT_RISK_BANDS["high"][0])]
+    # prefer a textbook case (new customer with a complaint) if the model is confident about one
+    textbook = high[(high["Complain"] == 1) & (high["Tenure"] <= 2)]
+    high_row = _median_row(textbook if len(textbook) else high)
+    low = df[(df[config.TARGET] == 0) & (df["proba"] < DEFAULT_RISK_BANDS["low"][1]) & df[config.FEATURE_COLS].notna().all(axis=1)]
+    low_row = _median_row(low[(low["Tenure"] >= 6) & (low["Complain"] == 0)])  # a typical loyal customer, not the most extreme one
+
+    def as_request(r: pd.Series) -> dict:
+        out = {"CustomerID": int(r[config.ID_COL])}
+        for c in config.FEATURE_COLS:
+            v = r[c]
+            out[c] = None if pd.isna(v) else (v if isinstance(v, str) else (int(v) if float(v).is_integer() else float(v)))
+        return out
+
+    return {
+        "high_risk": {"description": "Real test-set customer who churned", "actual_churn": 1,
+                      "model_probability": round(float(high_row["proba"]), 4), "customer": as_request(high_row)},
+        "loyal": {"description": "Real test-set customer who stayed", "actual_churn": 0,
+                  "model_probability": round(float(low_row["proba"]), 4), "customer": as_request(low_row)},
+    }
+
+
+def finalize(res: dict) -> dict:
+    """Plots, feature ranking, fairness check, and the saved model + metadata."""
+    import matplotlib.pyplot as plt
+    from src import evaluate as ev
+
+    best_name = res["best_name"]
+    best = res["trained"][best_name]
+    print("\n[5] Evaluation plots")
+    ev.plot_confusion_matrices(res["table"])
+    ev.plot_roc_curves(res["trained"], res["y_test"])
+    ev.plot_pr_curve(best_name, best.test_proba, res["y_test"], best.threshold)
+    ev.plot_metric_comparison(res["table"])
+    plt.close("all")
+
+    print("[6] Feature ranking (built-in, permutation, SHAP, LR coefficients)")
+    imps = ev.plot_model_importances(res["trained"])
+    perm = ev.permutation_ranking(best.pipeline, res["X_test"], res["y_test"])
+    ev.plot_permutation(perm, best_name)
+    ev.plot_lr_coefficients(res["trained"]["Logistic Regression"].pipeline)
+    _, _, shap_rank = ev.shap_summary(best.pipeline, res["X_test"], best_name)
+    plt.close("all")
+    ranking = (perm.set_index("feature")[["mean_auc_drop"]].rename(columns={"mean_auc_drop": "permutation_auc_drop"})
+               .join(shap_rank.rename("mean_abs_shap"), how="outer")
+               .join(imps["XGBoost"].rename("xgb_importance"), how="outer")
+               .join(imps["Random Forest"].rename("rf_importance"), how="outer")
+               .sort_values("permutation_auc_drop", ascending=False))
+    ranking.index.name = "feature"
+    ranking.round(4).to_csv(config.REPORTS_DIR / "feature_ranking.csv")
+    print(ranking.head(10).round(3).to_string())
+
+    print("[7] Fairness check")
+    fair = fairness_check(res)
+    print(fair[["check", "group", "recall", "f1", "roc_auc"]].round(3).to_string(index=False))
+
+    print("[8] Saving model, metadata and demo examples")
+    config.MODELS_DIR.mkdir(exist_ok=True)
+    joblib.dump(best.pipeline, config.MODEL_FILE)
+    ranking_records = ranking.reset_index()[["feature", "permutation_auc_drop", "mean_abs_shap"]]
+    meta = build_metadata(res, ranking_records)
+    config.METADATA_FILE.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    examples = pick_examples(res)
+    examples_path = config.ROOT_DIR / "app" / "static" / "examples.json"
+    examples_path.parent.mkdir(parents=True, exist_ok=True)
+    examples_path.write_text(json.dumps(examples, indent=2), encoding="utf-8")
+    print(f"  saved {config.MODEL_FILE.relative_to(config.ROOT_DIR)} and {config.METADATA_FILE.relative_to(config.ROOT_DIR)}")
+    print(f"  demo examples: high-risk p={examples['high_risk']['model_probability']}, loyal p={examples['loyal']['model_probability']}")
+    res.update({"ranking": ranking, "fairness": fair, "metadata": meta, "permutation": perm})
+    return res
+
+
+def main() -> dict:
+    return finalize(run_training())
+
+
 if __name__ == "__main__":
-    run_training()
+    main()

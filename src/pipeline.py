@@ -9,6 +9,7 @@ as training. Every step is fitted on the training set only (no leakage).
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
@@ -31,6 +32,7 @@ class LabelNormalizer(BaseEstimator, TransformerMixin):
         self.numeric_cols = numeric_cols
 
     def fit(self, X: pd.DataFrame, y=None) -> "LabelNormalizer":
+        self.feature_names_in_ = np.asarray(pd.DataFrame(X).columns, dtype=object)
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
@@ -41,7 +43,7 @@ class LabelNormalizer(BaseEstimator, TransformerMixin):
         return X
 
     def get_feature_names_out(self, input_features=None):
-        return input_features
+        return np.asarray(self.feature_names_in_ if input_features is None else input_features, dtype=object)
 
 
 def build_preprocessor(

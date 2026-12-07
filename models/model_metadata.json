@@ -1,0 +1,419 @@
+{
+  "project": "CSE440 \u00b7 Customer Churn Prediction",
+  "model_name": "XGBoost",
+  "selection_reason": "highest F1 among models with test recall >= 0.80",
+  "trained_at": "2026-12-07T14:55:07",
+  "threshold": 0.5,
+  "threshold_info": {
+    "oof_recall": 0.8707280832095097,
+    "oof_f1": 0.8792198049512379,
+    "met_min_recall": true
+  },
+  "risk_bands": {
+    "low": [
+      0.0,
+      0.3
+    ],
+    "medium": [
+      0.3,
+      0.6
+    ],
+    "high": [
+      0.6,
+      1.0
+    ]
+  },
+  "best_params": {
+    "learning_rate": 0.1,
+    "max_depth": 7,
+    "n_estimators": 400
+  },
+  "test_metrics": {
+    "accuracy": 0.9744,
+    "precision": 0.9277,
+    "recall": 0.9167,
+    "f1": 0.9222,
+    "roc_auc": 0.9853
+  },
+  "confusion_matrix": {
+    "tp": 154,
+    "tn": 835,
+    "fp": 12,
+    "fn": 14
+  },
+  "cv_metrics": {
+    "f1": {
+      "mean": 0.8792,
+      "std": 0.0152
+    },
+    "recall": {
+      "mean": 0.8707,
+      "std": 0.023
+    },
+    "precision": {
+      "mean": 0.8888,
+      "std": 0.0276
+    },
+    "roc_auc": {
+      "mean": 0.9758,
+      "std": 0.0087
+    },
+    "accuracy": {
+      "mean": 0.9603,
+      "std": 0.005
+    }
+  },
+  "comparison": [
+    {
+      "model": "KNN",
+      "threshold": 0.35,
+      "accuracy": 0.9596,
+      "precision": 0.8432,
+      "recall": 0.9286,
+      "f1": 0.8839,
+      "roc_auc": 0.9686,
+      "tp": 156,
+      "tn": 818,
+      "fp": 29,
+      "fn": 12
+    },
+    {
+      "model": "XGBoost",
+      "threshold": 0.5,
+      "accuracy": 0.9744,
+      "precision": 0.9277,
+      "recall": 0.9167,
+      "f1": 0.9222,
+      "roc_auc": 0.9853,
+      "tp": 154,
+      "tn": 835,
+      "fp": 12,
+      "fn": 14
+    },
+    {
+      "model": "Random Forest",
+      "threshold": 0.52,
+      "accuracy": 0.9695,
+      "precision": 0.9006,
+      "recall": 0.9167,
+      "f1": 0.9086,
+      "roc_auc": 0.9888,
+      "tp": 154,
+      "tn": 830,
+      "fp": 17,
+      "fn": 14
+    },
+    {
+      "model": "Decision Tree",
+      "threshold": 0.95,
+      "accuracy": 0.9517,
+      "precision": 0.8439,
+      "recall": 0.869,
+      "f1": 0.8563,
+      "roc_auc": 0.9186,
+      "tp": 146,
+      "tn": 820,
+      "fp": 27,
+      "fn": 22
+    },
+    {
+      "model": "Logistic Regression",
+      "threshold": 0.56,
+      "accuracy": 0.8631,
+      "precision": 0.5587,
+      "recall": 0.8214,
+      "f1": 0.6651,
+      "roc_auc": 0.8975,
+      "tp": 138,
+      "tn": 738,
+      "fp": 109,
+      "fn": 30
+    },
+    {
+      "model": "Dummy (majority)",
+      "threshold": 0.5,
+      "accuracy": 0.8345,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "roc_auc": 0.5,
+      "tp": 0,
+      "tn": 847,
+      "fp": 0,
+      "fn": 168
+    }
+  ],
+  "feature_columns": [
+    "Tenure",
+    "CityTier",
+    "WarehouseToHome",
+    "HourSpendOnApp",
+    "NumberOfDeviceRegistered",
+    "SatisfactionScore",
+    "NumberOfAddress",
+    "Complain",
+    "OrderAmountHikeFromlastYear",
+    "CouponUsed",
+    "OrderCount",
+    "DaySinceLastOrder",
+    "CashbackAmount",
+    "PreferredLoginDevice",
+    "PreferredPaymentMode",
+    "Gender",
+    "PreferedOrderCat",
+    "MaritalStatus"
+  ],
+  "numeric_columns": [
+    "Tenure",
+    "CityTier",
+    "WarehouseToHome",
+    "HourSpendOnApp",
+    "NumberOfDeviceRegistered",
+    "SatisfactionScore",
+    "NumberOfAddress",
+    "Complain",
+    "OrderAmountHikeFromlastYear",
+    "CouponUsed",
+    "OrderCount",
+    "DaySinceLastOrder",
+    "CashbackAmount"
+  ],
+  "categorical_columns": [
+    "PreferredLoginDevice",
+    "PreferredPaymentMode",
+    "Gender",
+    "PreferedOrderCat",
+    "MaritalStatus"
+  ],
+  "engineered_features": [
+    "IsNewCustomer",
+    "OrderedInLastDay"
+  ],
+  "missing_indicators": true,
+  "numeric_ranges": {
+    "Tenure": {
+      "min": 0.0,
+      "max": 61.0,
+      "median": 9.0,
+      "integer": true
+    },
+    "CityTier": {
+      "min": 1.0,
+      "max": 3.0,
+      "median": 1.0,
+      "integer": true
+    },
+    "WarehouseToHome": {
+      "min": 5.0,
+      "max": 127.0,
+      "median": 13.0,
+      "integer": true
+    },
+    "HourSpendOnApp": {
+      "min": 0.0,
+      "max": 5.0,
+      "median": 3.0,
+      "integer": true
+    },
+    "NumberOfDeviceRegistered": {
+      "min": 1.0,
+      "max": 6.0,
+      "median": 4.0,
+      "integer": true
+    },
+    "SatisfactionScore": {
+      "min": 1.0,
+      "max": 5.0,
+      "median": 3.0,
+      "integer": true
+    },
+    "NumberOfAddress": {
+      "min": 1.0,
+      "max": 22.0,
+      "median": 3.0,
+      "integer": true
+    },
+    "Complain": {
+      "min": 0.0,
+      "max": 1.0,
+      "median": 0.0,
+      "integer": true
+    },
+    "OrderAmountHikeFromlastYear": {
+      "min": 11.0,
+      "max": 26.0,
+      "median": 15.0,
+      "integer": true
+    },
+    "CouponUsed": {
+      "min": 0.0,
+      "max": 16.0,
+      "median": 1.0,
+      "integer": true
+    },
+    "OrderCount": {
+      "min": 1.0,
+      "max": 16.0,
+      "median": 2.0,
+      "integer": true
+    },
+    "DaySinceLastOrder": {
+      "min": 0.0,
+      "max": 46.0,
+      "median": 3.0,
+      "integer": true
+    },
+    "CashbackAmount": {
+      "min": 0.0,
+      "max": 324.99,
+      "median": 163.845,
+      "integer": false
+    }
+  },
+  "categorical_values": {
+    "PreferredLoginDevice": [
+      "Computer",
+      "Mobile Phone"
+    ],
+    "PreferredPaymentMode": [
+      "Cash on Delivery",
+      "Credit Card",
+      "Debit Card",
+      "E wallet",
+      "UPI"
+    ],
+    "Gender": [
+      "Female",
+      "Male"
+    ],
+    "PreferedOrderCat": [
+      "Fashion",
+      "Grocery",
+      "Laptop & Accessory",
+      "Mobile Phone",
+      "Others"
+    ],
+    "MaritalStatus": [
+      "Divorced",
+      "Married",
+      "Single"
+    ]
+  },
+  "label_aliases": {
+    "PreferredLoginDevice": {
+      "Phone": "Mobile Phone"
+    },
+    "PreferredPaymentMode": {
+      "CC": "Credit Card",
+      "COD": "Cash on Delivery"
+    },
+    "PreferedOrderCat": {
+      "Mobile": "Mobile Phone"
+    }
+  },
+  "feature_groups": {
+    "Activity": [
+      "Tenure",
+      "OrderCount",
+      "DaySinceLastOrder",
+      "HourSpendOnApp"
+    ],
+    "Satisfaction": [
+      "SatisfactionScore",
+      "Complain"
+    ],
+    "Value": [
+      "CashbackAmount",
+      "CouponUsed",
+      "OrderAmountHikeFromlastYear"
+    ],
+    "Profile": [
+      "PreferredPaymentMode",
+      "PreferredLoginDevice",
+      "CityTier"
+    ]
+  },
+  "global_importance": [
+    {
+      "feature": "Tenure",
+      "permutation_auc_drop": 0.1812,
+      "mean_abs_shap": 2.9016
+    },
+    {
+      "feature": "Complain",
+      "permutation_auc_drop": 0.044,
+      "mean_abs_shap": 1.2279
+    },
+    {
+      "feature": "NumberOfAddress",
+      "permutation_auc_drop": 0.0319,
+      "mean_abs_shap": 1.0268
+    },
+    {
+      "feature": "WarehouseToHome",
+      "permutation_auc_drop": 0.0137,
+      "mean_abs_shap": 0.6282
+    },
+    {
+      "feature": "SatisfactionScore",
+      "permutation_auc_drop": 0.0133,
+      "mean_abs_shap": 0.609
+    },
+    {
+      "feature": "DaySinceLastOrder",
+      "permutation_auc_drop": 0.0113,
+      "mean_abs_shap": 0.6069
+    },
+    {
+      "feature": "CashbackAmount",
+      "permutation_auc_drop": 0.0092,
+      "mean_abs_shap": 0.8884
+    },
+    {
+      "feature": "MaritalStatus",
+      "permutation_auc_drop": 0.0088,
+      "mean_abs_shap": 0.7563
+    },
+    {
+      "feature": "PreferedOrderCat",
+      "permutation_auc_drop": 0.0072,
+      "mean_abs_shap": 0.7012
+    },
+    {
+      "feature": "OrderAmountHikeFromlastYear",
+      "permutation_auc_drop": 0.004,
+      "mean_abs_shap": 0.4251
+    },
+    {
+      "feature": "NumberOfDeviceRegistered",
+      "permutation_auc_drop": 0.0039,
+      "mean_abs_shap": 0.2743
+    },
+    {
+      "feature": "CityTier",
+      "permutation_auc_drop": 0.003,
+      "mean_abs_shap": 0.5073
+    },
+    {
+      "feature": "PreferredPaymentMode",
+      "permutation_auc_drop": 0.0026,
+      "mean_abs_shap": 0.6357
+    },
+    {
+      "feature": "PreferredLoginDevice",
+      "permutation_auc_drop": 0.0021,
+      "mean_abs_shap": 0.2657
+    },
+    {
+      "feature": "Gender",
+      "permutation_auc_drop": 0.0018,
+      "mean_abs_shap": NaN
+    }
+  ],
+  "n_train": 4058,
+  "n_test": 1015,
+  "random_state": 42,
+  "sklearn_version": "1.9.1",
+  "xgboost_version": "3.2.0",
+  "pandas_version": "3.1.2"
+}

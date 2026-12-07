@@ -49,6 +49,7 @@ class FeatureEngineer(BaseEstimator, TransformerMixin):
         unknown = set(self._selected()) - set(ALL_ENGINEERED)
         if unknown:
             raise ValueError(f"Unknown engineered features: {sorted(unknown)}")
+        self.feature_names_in_ = np.asarray(pd.DataFrame(X).columns, dtype=object)
         return self
 
     def _selected(self) -> list[str]:
@@ -76,4 +77,5 @@ class FeatureEngineer(BaseEstimator, TransformerMixin):
         return X
 
     def get_feature_names_out(self, input_features=None):
-        return np.asarray(list(input_features or []) + self._selected(), dtype=object)
+        base = self.feature_names_in_ if input_features is None else input_features
+        return np.asarray(list(base) + self._selected(), dtype=object)

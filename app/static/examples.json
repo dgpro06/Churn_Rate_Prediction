@@ -1,0 +1,54 @@
+{
+  "high_risk": {
+    "description": "Real test-set customer who churned",
+    "actual_churn": 1,
+    "model_probability": 0.998,
+    "customer": {
+      "CustomerID": 53672,
+      "Tenure": 1,
+      "CityTier": 3,
+      "WarehouseToHome": 25,
+      "HourSpendOnApp": 4,
+      "NumberOfDeviceRegistered": 4,
+      "SatisfactionScore": 3,
+      "NumberOfAddress": 2,
+      "Complain": 1,
+      "OrderAmountHikeFromlastYear": 19,
+      "CouponUsed": 4,
+      "OrderCount": 4,
+      "DaySinceLastOrder": 3,
+      "CashbackAmount": 171.14,
+      "PreferredLoginDevice": "Computer",
+      "PreferredPaymentMode": "E wallet",
+      "Gender": "Female",
+      "PreferedOrderCat": "Laptop & Accessory",
+      "MaritalStatus": "Divorced"
+    }
+  },
+  "loyal": {
+    "description": "Real test-set customer who stayed",
+    "actual_churn": 0,
+    "model_probability": 0.0004,
+    "customer": {
+      "CustomerID": 53292,
+      "Tenure": 14,
+      "CityTier": 1,
+      "WarehouseToHome": 23,
+      "HourSpendOnApp": 3,
+      "NumberOfDeviceRegistered": 5,
+      "SatisfactionScore": 3,
+      "NumberOfAddress": 8,
+      "Complain": 0,
+      "OrderAmountHikeFromlastYear": 15,
+      "CouponUsed": 2,
+      "OrderCount": 2,
+      "DaySinceLastOrder": 1,
+      "CashbackAmount": 175.94,
+      "PreferredLoginDevice": "Computer",
+      "PreferredPaymentMode": "Credit Card",
+      "Gender": "Male",
+      "PreferedOrderCat": "Laptop & Accessory",
+      "MaritalStatus": "Single"
+    }
+  }
+}
