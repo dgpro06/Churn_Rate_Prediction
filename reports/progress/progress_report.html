@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer Churn Prediction – Project Progress Report</title>
+<style>
+  @page {
+    size: A4 landscape;
+    margin: 20mm 16mm 18mm 16mm;
+    @top-right { content: "Customer Churn Prediction  Project Progress Report"; font: 9pt Calibri, Arial, sans-serif; color: #333; }
+    @bottom-left { content: "Date: 10 December 2026"; font: 8pt Calibri, Arial, sans-serif; border-top: 0.6pt solid #000; padding-top: 2mm; vertical-align: top; }
+    @bottom-center { content: counter(page) " / " counter(pages); font: 8pt Calibri, Arial, sans-serif; border-top: 0.6pt solid #000; padding-top: 2mm; vertical-align: top; }
+    @bottom-right { content: "Doc. Version: 1.0"; font: 8pt Calibri, Arial, sans-serif; border-top: 0.6pt solid #000; padding-top: 2mm; vertical-align: top; }
+  }
+  @page cover {
+    size: A4 portrait;
+    margin: 25mm;
+    @top-right { content: none; } @bottom-left { content: none; }
+    @bottom-center { content: none; } @bottom-right { content: none; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: Calibri, Carlito, Arial, sans-serif; font-size: 10pt; color: #000; margin: 0; line-height: 1.3; }
+  .cover { page: cover; text-align: center; padding-top: 30mm; break-after: page; }
+  .logo { display: inline-block; border-top: 3pt solid #a6a6a6; border-bottom: 3pt solid #a6a6a6; padding: 6mm 12mm; font-size: 22pt; color: #7f7f7f; letter-spacing: 1pt; }
+  .org { margin-top: 18mm; font-size: 12pt; line-height: 2; }
+  .cover h1 { font-size: 22pt; margin: 14mm 0 4mm; }
+  .cover h2 { font-size: 20pt; color: #c00000; margin: 0; }
+  .cover .group { margin-top: 8mm; font-size: 12pt; line-height: 1.7; }
+  .cover .meta { text-align: right; margin: 14mm 4mm 0 0; font-size: 12pt; line-height: 2; }
+  .cover .tv { margin-top: 40mm; font-size: 8pt; color: #555; }
+  h3.part { font-size: 13pt; font-variant: small-caps; margin: 0 0 8pt; }
+  h3.part.center { text-align: center; }
+  h4 { font-size: 11.5pt; margin: 12pt 0 6pt; }
+  p { margin: 0 0 6pt; text-align: justify; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 6pt; break-inside: auto; }
+  tr { break-inside: avoid; }
+  th, td { border: 0.75pt solid #8c8c8c; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+  th { background: #e6e6e6; font-weight: bold; }
+  td.c, th.c { text-align: center; }
+  .ctrl th:first-child, .kv th { width: 30%; }
+  .kv { width: 62%; }
+  .toc { width: 62%; font-size: 10pt; }
+  .toc div { display: flex; }
+  .toc .dots { flex: 1; border-bottom: 1pt dotted #000; margin: 0 3pt 3pt; }
+  .toc .l1 { font-weight: bold; margin-top: 10pt; }
+  .toc .l2 { font-weight: bold; font-size: 8.5pt; font-variant: small-caps; }
+  .note { font-size: 7.5pt; color: #222; margin-top: 2pt; line-height: 1.25; }
+  .ok { color: #1e6b34; font-weight: bold; }
+  .go { color: #9a5b00; font-weight: bold; }
+  .pl { color: #444; font-weight: bold; }
+  .small td, .small th { font-size: 8.8pt; padding: 2.5pt 4pt; }
+  .pb { break-before: page; }
+  .plan { width: 100%; }
+  .bar { height: 7pt; background: #ddd; border-radius: 2pt; margin-top: 2pt; }
+  .bar span { display: block; height: 100%; background: #1e6b34; border-radius: 2pt; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <div class="logo">CSE440</div>
+  <div class="org">
+    Organisation: North South University<br>
+    Department: Electrical and Computer Engineering
+  </div>
+  <h1>Project Progress Report</h1>
+  <h2>Customer Churn Prediction</h2>
+  <div class="group">
+    CSE440 – Introduction to Artificial Intelligence · Group 3<br>
+    Prosenjit Das Gupta (ID: 2311959042)<br>
+    Md. Mehedi Hasan (ID: 2311739042)
+  </div>
+  <div class="meta">
+    Date: 10 December 2026<br>
+    Doc. Version: 1.0
+  </div>
+  <div class="tv">Template version: 3.0.1</div>
+</section>
+
+<!-- ============ DOCUMENT CONTROL + TOC ============ -->
+<h4 style="margin-top:0">Document Control Information</h4>
+<table class="ctrl">
+  <tr><th>Settings</th><th>Value</th></tr>
+  <tr><th>Document Title:</th><td>Project Progress Report</td></tr>
+  <tr><th>Project Title:</th><td>Customer Churn Prediction</td></tr>
+  <tr><th>Document Author:</th><td>Group 3 – Prosenjit Das Gupta, Md. Mehedi Hasan</td></tr>
+  <tr><th>Project Owner:</th><td>CSE440 Course Instructor</td></tr>
+  <tr><th>Project Manager:</th><td>Prosenjit Das Gupta (2311959042)</td></tr>
+  <tr><th>Other Members</th><td>Md. Mehedi Hasan (2311739042)</td></tr>
+  <tr><th>Doc. Version:</th><td>1.0</td></tr>
+  <tr><th>Date:</th><td>10 December 2026</td></tr>
+</table>
+
+<h4 style="font-family:Arial, sans-serif; margin-top:18pt">Table of Contents</h4>
+<div class="toc">
+  <div class="l1"><span>1. PROJECT OVERVIEW</span><span class="dots"></span><span>3</span></div>
+  <div class="l2"><span>1.1. Executive Summary</span><span class="dots"></span><span>3</span></div>
+  <div class="l2"><span>1.2. Project Stakeholders</span><span class="dots"></span><span>3</span></div>
+  <div class="l2"><span>1.3. Milestones and Deliverables</span><span class="dots"></span><span>3</span></div>
+  <div class="l2"><span>1.4. Project Plan (per Work Package)</span><span class="dots"></span><span>4</span></div>
+  <div class="l1"><span>2. PROJECT DETAILS</span><span class="dots"></span><span>5</span></div>
+  <div class="l2"><span>2.1. Scope Changes</span><span class="dots"></span><span>5</span></div>
+  <div class="l2"><span>2.2. Major Risks and Actions Taken</span><span class="dots"></span><span>5</span></div>
+  <div class="l2"><span>2.3. Major Issues and Actions Taken</span><span class="dots"></span><span>6</span></div>
+  <div class="l2"><span>2.4. Other On-going and Planned Actions</span><span class="dots"></span><span>7</span></div>
+  <div class="l2"><span>2.5. Achievements</span><span class="dots"></span><span>7</span></div>
+</div>
+
+<!-- ============ 1. PROJECT OVERVIEW ============ -->
+<div class="pb"></div>
+<h3 class="part center">1. Project Overview</h3>
+
+<h4>1.1. Executive Summary</h4>
+<p>The goal of this project is to predict which customers of an e-commerce company are likely to stop buying (churn), so that the
+company can try to keep them before they leave. We used the public Kaggle “E-commerce Customer Churn” dataset (5,630 customers, 20 columns,
+16.8% churners). After removing 557 duplicate rows the data has 5,073 customers, split 80/20 (stratified, seed 42) into 4,058 training and
+1,015 test customers.</p>
+<p>All planned work is finished except the final presentation. We completed the EDA, built one preprocessing and feature-engineering pipeline,
+and trained and tuned five classifiers (Logistic Regression, Decision Tree, Random Forest, KNN and XGBoost) plus a majority-class dummy model,
+all compared on the same test set. Following our selection rule (best F1 among models with recall ≥ 0.80), XGBoost was chosen. On the test set
+it reaches recall 0.917, precision 0.928, F1 0.922 and ROC-AUC 0.985, against an F1 of 0.665 for the Logistic Regression baseline. The saved
+model is served by a FastAPI REST API and a web form that returns the churn probability, risk level, top three factors (from SHAP) and a
+suggested action. 30 automated tests pass and a Postman collection is included.</p>
+<p>The proposal planned the work over 7 weeks (19 November 2026 – 6 January 2027). The work took 3 weeks and was completed on 10 December 2026,
+about four weeks ahead of plan. Small scope changes were made along the way (Section 2.1), mainly as a result of what the EDA showed. No changes
+in resources or cost were needed; the project only uses free, open-source tools.</p>
+
+<h4>1.2. Project Stakeholders</h4>
+<table class="kv">
+  <tr><th>Project Due Date</th><td>6 January 2027 (end of the planned 7-week schedule)</td></tr>
+  <tr><th>Project Core Team (PCT)</th><td>Group 3: Prosenjit Das Gupta (2311959042), Md. Mehedi Hasan (2311739042)</td></tr>
+  <tr><th>Other stakeholders</th><td>CSE440 course instructor (project owner and grader); classmates (presentation audience); e-commerce retention / marketing teams (intended users of the predictions)</td></tr>
+</table>
+
+<h4>1.3. Milestones and Deliverables</h4>
+<table class="small">
+  <tr><th class="c" style="width:4%">ID</th><th style="width:27%">Milestone / Deliverable Name</th><th style="width:10%">Target Delivery Date</th><th style="width:10%">Actual Delivery date</th><th style="width:8%">Status</th><th>Comments</th></tr>
+  <tr><td class="c">M1</td><td>Project proposal approved</td><td>19 Nov 2026</td><td>19 Nov 2026</td><td class="ok">achieved</td><td>Problem, dataset, 5 algorithms, metrics and 7-week plan agreed.</td></tr>
+  <tr><td class="c">D1</td><td>Dataset collected and verified</td><td>25 Nov 2026</td><td>21 Nov 2026</td><td class="ok">achieved</td><td>5,630 × 20 confirmed; 7 columns with 4.5–5.5% missing values; 556 duplicate rows found.</td></tr>
+  <tr><td class="c">D2</td><td>Preprocessing pipeline and fixed train/test split</td><td>2 Dec 2026</td><td>25 Nov 2026</td><td class="ok">achieved</td><td>Label normalisation, 557 duplicates dropped, 4,058 / 1,015 split saved in split.json.</td></tr>
+  <tr><td class="c">D3</td><td>EDA notebook with key findings</td><td>9 Dec 2026</td><td>29 Nov 2026</td><td class="ok">achieved</td><td>12 EDA figures; e.g. complainers churn 31.8% vs 10.6%, tenure 0–1 months churn 52%.</td></tr>
+  <tr><td class="c">D4</td><td>Five tuned models + dummy, comparison table</td><td>23 Dec 2026</td><td>4 Dec 2026</td><td class="ok">achieved</td><td>XGBoost selected: recall 0.917, F1 0.922, ROC-AUC 0.985 (baseline LR F1 0.665).</td></tr>
+  <tr><td class="c">D5</td><td>Trained model file + metadata</td><td>23 Dec 2026</td><td>4 Dec 2026</td><td class="ok">achieved</td><td>models/churn_model.joblib (full pipeline) and model_metadata.json.</td></tr>
+  <tr><td class="c">D6</td><td>Evaluation, feature ranking and explainability</td><td>30 Dec 2026</td><td>6 Dec 2026</td><td class="ok">achieved</td><td>Confusion matrices, ROC/PR curves, permutation importance, SHAP, LR coefficients, fairness check.</td></tr>
+  <tr><td class="c">D7</td><td>Demo system (FastAPI + web form + Postman)</td><td>30 Dec 2026</td><td>8 Dec 2026</td><td class="ok">achieved</td><td>/predict returns probability, risk level, top 3 factors and action; 30 pytest tests pass.</td></tr>
+  <tr><td class="c">D8</td><td>Final report (PDF) and README</td><td>6 Jan 2027</td><td>10 Dec 2026</td><td class="ok">achieved</td><td>9-page IEEE-style report; README with setup steps and screenshots.</td></tr>
+  <tr><td class="c">D9</td><td>Project progress report</td><td>10 Dec 2026</td><td>10 Dec 2026</td><td class="ok">achieved</td><td>This document.</td></tr>
+  <tr><td class="c">D10</td><td>Presentation slides and live demo</td><td>6 Jan 2027</td><td>–</td><td class="go">on-going</td><td>Slide-by-slide outline and demo script are ready; slides still to be built.</td></tr>
+</table>
+
+<h4>1.4. Project Plan (per Work Package)</h4>
+<table class="small plan">
+  <tr><th rowspan="2" style="width:30%">Work Package</th><th colspan="2" class="c">Planned</th><th colspan="2" class="c">Actual</th><th rowspan="2" class="c" style="width:18%">Progress (In %)</th></tr>
+  <tr><th class="c">Start Date</th><th class="c">End Date</th><th class="c">Start Date</th><th class="c">End Date</th></tr>
+  <tr><td>WP1 – Dataset collection</td><td class="c">19 Nov 2026</td><td class="c">25 Nov 2026</td><td class="c">19 Nov 2026</td><td class="c">21 Nov 2026</td><td class="c">100%<div class="bar"><span style="width:100%"></span></div></td></tr>
+  <tr><td>WP2 – Preprocessing</td><td class="c">26 Nov 2026</td><td class="c">2 Dec 2026</td><td class="c">22 Nov 2026</td><td class="c">25 Nov 2026</td><td class="c">100%<div class="bar"><span style="width:100%"></span></div></td></tr>
+  <tr><td>WP3 – Exploratory data analysis</td><td class="c">3 Dec 2026</td><td class="c">9 Dec 2026</td><td class="c">26 Nov 2026</td><td class="c">29 Nov 2026</td><td class="c">100%<div class="bar"><span style="width:100%"></span></div></td></tr>
+  <tr><td>WP4 – Model development (features, 5 models, tuning)</td><td class="c">10 Dec 2026</td><td class="c">23 Dec 2026</td><td class="c">30 Nov 2026</td><td class="c">4 Dec 2026</td><td class="c">100%<div class="bar"><span style="width:100%"></span></div></td></tr>
+  <tr><td>WP5 – Evaluation and API demo</td><td class="c">24 Dec 2026</td><td class="c">30 Dec 2026</td><td class="c">5 Dec 2026</td><td class="c">8 Dec 2026</td><td class="c">100%<div class="bar"><span style="width:100%"></span></div></td></tr>
+  <tr><td>WP6 – Documentation, report and presentation</td><td class="c">31 Dec 2026</td><td class="c">6 Jan 2027</td><td class="c">9 Dec 2026</td><td class="c">–</td><td class="c">80%<div class="bar"><span style="width:80%"></span></div></td></tr>
+</table>
+<p class="note">WP6: README, final report and this progress report are done; the presentation slides are the remaining part. Overall project progress: 97%.</p>
+
+<!-- ============ 2. PROJECT DETAILS ============ -->
+<div class="pb"></div>
+<h3 class="part">2. Project Details</h3>
+
+<h4>2.1. Scope Changes</h4>
+<table class="small">
+  <tr><th class="c" style="width:3%">ID</th><th style="width:9%">Category<sup>1</sup></th><th style="width:12%">Title</th><th style="width:25%">Description</th><th style="width:8%">Status<sup>2</sup></th><th>Action Details (effort &amp; responsible)</th><th class="c" style="width:4%">Size<sup>3</sup></th><th class="c" style="width:5%">Priority<sup>4</sup></th><th style="width:8%">Approval decided by</th><th style="width:8%">Actual Delivery Date</th></tr>
+  <tr><td class="c">1</td><td>Data / technical</td><td>Remove duplicate rows before splitting</td><td>557 rows were exact copies (ignoring CustomerID). Keeping them could put the same customer in both train and test sets.</td><td>Implemented</td><td>Duplicates dropped before the 80/20 split (5,630 → 5,073 rows). Prosenjit Das Gupta.</td><td class="c">1</td><td class="c">5</td><td>Group 3</td><td>25 Nov 2026</td></tr>
+  <tr><td class="c">2</td><td>Technical</td><td>Recency feature reversed</td><td>The planned “RecentlyInactive” feature assumed inactive customers churn more. EDA showed the opposite: last order 0 days ago → 31.5% churn vs 7.1% for 11+ days.</td><td>Implemented</td><td>Replaced with “OrderedInLastDay” (DaySinceLastOrder ≤ 1); kept only features that improved CV ROC-AUC. Md. Mehedi Hasan.</td><td class="c">2</td><td class="c">3</td><td>Group 3</td><td>2 Dec 2026</td></tr>
+  <tr><td class="c">3</td><td>Technical</td><td>API framework fixed to FastAPI</td><td>The proposal said “Flask / FastAPI”. FastAPI was chosen for its automatic /docs page and input validation.</td><td>Implemented</td><td>REST API, web form and Swagger docs built with FastAPI. Md. Mehedi Hasan.</td><td class="c">2</td><td class="c">3</td><td>Group 3</td><td>8 Dec 2026</td></tr>
+  <tr><td class="c">4</td><td>New requirement</td><td>Fairness check added</td><td>Gender and MaritalStatus are personal attributes, so we tested the model with and without them and per group.</td><td>Implemented</td><td>Results in reports/fairness_check.csv; both attributes kept (F1 0.922 with vs 0.894 without). Prosenjit Das Gupta.</td><td class="c">1</td><td class="c">3</td><td>Group 3</td><td>6 Dec 2026</td></tr>
+</table>
+<p class="note"><sup>1</sup> Categories: new requirement, technical, issue or risk related, business improvement, etc. &nbsp;
+<sup>2</sup> Change status: Submitted; Assessing; Waiting For Approval; Approved; Rejected; Postponed; Merged; Implemented. &nbsp;
+<sup>3</sup> Size = effort of the change: 5=Very high; 4=High; 3=Medium; 2=Low; 1=Very low. &nbsp;
+<sup>4</sup> Priority = relative importance: 5=Very high; 4=High; 3=Medium; 2=Low; 1=Very low.</p>
+
+<h4>2.2. Major Risks and Actions Taken</h4>
+<table class="small">
+  <tr><th class="c" style="width:3%">ID</th><th style="width:7%">Category<sup>5</sup></th><th style="width:9%">Risk Name</th><th style="width:19%">Description</th><th style="width:7%">Status<sup>6</sup></th><th class="c" style="width:4%">Likeli­hood<sup>7</sup></th><th class="c" style="width:4%">Impact<sup>8</sup></th><th class="c" style="width:4%">Risk Level<sup>9</sup></th><th style="width:8%">Risk Owner</th><th style="width:7%">Response Strategy<sup>10</sup></th><th>Action Details</th><th style="width:7%">Target Date</th></tr>
+  <tr><td class="c">1</td><td>IT</td><td>Class imbalance</td><td>Only 16.8% of customers churn, so a model can score high accuracy while missing most churners.</td><td>Closed</td><td class="c">4</td><td class="c">4</td><td class="c">16</td><td>Prosenjit Das Gupta</td><td>Reduce</td><td>Class weights / scale_pos_weight, threshold chosen on out-of-fold training predictions, recall used as the main metric. Test recall 0.917.</td><td>4 Dec 2026</td></tr>
+  <tr><td class="c">2</td><td>IT</td><td>Data leakage</td><td>Fitting imputers or scalers on all data, or duplicates across the split, would inflate test scores.</td><td>Closed</td><td class="c">3</td><td class="c">5</td><td class="c">15</td><td>Prosenjit Das Gupta</td><td>Avoid</td><td>Duplicates removed first; every step is inside one sklearn Pipeline fitted on the training set only; test set used once.</td><td>25 Nov 2026</td></tr>
+  <tr><td class="c">3</td><td>IT</td><td>Over-optimistic results</td><td>Tuning and choosing a threshold can overfit the training data.</td><td>Closed</td><td class="c">3</td><td class="c">3</td><td class="c">9</td><td>Md. Mehedi Hasan</td><td>Reduce</td><td>5-fold stratified CV inside the training set; CV F1 (0.879) reported next to the test F1 (0.922).</td><td>4 Dec 2026</td></tr>
+  <tr><td class="c">4</td><td>Legal / People</td><td>Fairness</td><td>Gender and MaritalStatus could lead to unequal treatment of groups.</td><td>Investigating</td><td class="c">3</td><td class="c">3</td><td class="c">9</td><td>Md. Mehedi Hasan</td><td>Reduce</td><td>Per-group metrics computed; recall is lower for married customers (0.850) than single ones (0.951). Discussed in the report.</td><td>6 Jan 2027</td></tr>
+  <tr><td class="c">5</td><td>Business</td><td>Limited generalisation</td><td>One public dataset from a single anonymous company, with no time dimension.</td><td>Approved</td><td class="c">4</td><td class="c">3</td><td class="c">12</td><td>Group 3</td><td>Accept</td><td>Listed as a limitation in the report; retraining on new data is future work.</td><td>10 Dec 2026</td></tr>
+  <tr><td class="c">6</td><td>IT</td><td>Demo failure in class</td><td>No internet or a missing model file during the live presentation.</td><td>Approved</td><td class="c">2</td><td class="c">4</td><td class="c">8</td><td>Md. Mehedi Hasan</td><td>Reduce</td><td>All web assets are local (no CDN); the API gives a clear message if the model file is missing; screenshots kept as backup.</td><td>6 Jan 2027</td></tr>
+</table>
+<p class="note"><sup>5</sup> Area affected (e.g. Business, IT, People &amp; Organisation, External and Legal). &nbsp;
+<sup>6</sup> Risk status: Proposed; Investigating; Waiting for Approval; Approved; Rejected; Closed. &nbsp;
+<sup>7</sup> Probability the risk occurs: 5=Very high … 1=Very low. &nbsp;
+<sup>8</sup> Severity if it occurs: 5=Very high … 1=Very low. &nbsp;
+<sup>9</sup> Risk level = likelihood × impact (RL = L × I). &nbsp;
+<sup>10</sup> Response: Avoid / Transfer or Share / Reduce / Accept.</p>
+
+<h4>2.3. Major Issues and Actions Taken</h4>
+<table class="small">
+  <tr><th class="c" style="width:3%">ID</th><th style="width:8%">Category<sup>5</sup></th><th style="width:11%">Title</th><th style="width:22%">Description</th><th style="width:7%">Status<sup>11</sup></th><th>Action Details</th><th class="c" style="width:5%">Urgency<sup>12</sup></th><th class="c" style="width:5%">Impact<sup>13</sup></th><th class="c" style="width:4%">Size<sup>14</sup></th><th style="width:8%">Target Date</th><th style="width:9%">Issue Owner</th></tr>
+  <tr><td class="c">1</td><td>IT / data</td><td>Inconsistent category labels</td><td>The same value appears under two names: “Phone” / “Mobile Phone”, “CC” / “Credit Card”, “COD” / “Cash on Delivery”, “Mobile” / “Mobile Phone”.</td><td>Resolved</td><td>One normalisation step used by both training and the API, so “COD” typed in the form is mapped correctly.</td><td class="c">4</td><td class="c">3</td><td class="c">1</td><td>25 Nov 2026</td><td>Prosenjit Das Gupta</td></tr>
+  <tr><td class="c">2</td><td>IT / data</td><td>Missing values</td><td>7 numeric columns have 4.5–5.5% missing values.</td><td>Resolved</td><td>Median / most-frequent imputation inside the pipeline plus missing-value indicators (kept because they improved CV score).</td><td class="c">4</td><td class="c">3</td><td class="c">2</td><td>25 Nov 2026</td><td>Prosenjit Das Gupta</td></tr>
+  <tr><td class="c">3</td><td>IT</td><td>Counter-intuitive patterns</td><td>Recent buyers churn more than inactive ones, which went against our planned features.</td><td>Resolved</td><td>Feature list re-checked against EDA; explanation texts take their direction from SHAP instead of fixed assumptions.</td><td class="c">3</td><td class="c">3</td><td class="c">2</td><td>2 Dec 2026</td><td>Md. Mehedi Hasan</td></tr>
+  <tr><td class="c">4</td><td>IT</td><td>Postman screenshots</td><td>The Postman collection is ready but screenshots from the Postman app are still needed for the documentation.</td><td>Open</td><td>Run the collection in Postman with the API running and add the screenshots to the README.</td><td class="c">2</td><td class="c">2</td><td class="c">1</td><td>20 Dec 2026</td><td>Md. Mehedi Hasan</td></tr>
+</table>
+<p class="note"><sup>11</sup> Issue status: Open; Postponed; Resolved; Closed. &nbsp;
+<sup>12</sup> Urgency: 5=Very high … 1=Very low. &nbsp;
+<sup>13</sup> Severity / impact: 5=Very high … 1=Very low. &nbsp;
+<sup>14</sup> Effort to resolve: 5=Very high … 1=Very low.</p>
+
+<h4>2.4. Other On-going and Planned Actions</h4>
+<table class="small">
+  <tr><th class="c" style="width:45%">Actions</th><th class="c" style="width:12%">Due date</th><th class="c">Who &amp; Comments</th></tr>
+  <tr><td>Build the presentation slides from the prepared outline (Introduction → Data → Method → Evaluation → Results)</td><td class="c">27 Dec 2026</td><td>Prosenjit Das Gupta – figures already exported in reports/figures.</td></tr>
+  <tr><td>Take Postman screenshots and add them to the README</td><td class="c">20 Dec 2026</td><td>Md. Mehedi Hasan – collection in postman/churn_api.postman_collection.json.</td></tr>
+  <tr><td>Rehearse the live demo (web form, high-risk and loyal example customers, /docs page)</td><td class="c">3 Jan 2027</td><td>Both members – follow the demo script in reports/presentation_outline.md.</td></tr>
+  <tr><td>Final submission of report, code repository and slides</td><td class="c">6 Jan 2027</td><td>Both members.</td></tr>
+</table>
+
+<h4>2.5. Achievements</h4>
+<table class="small">
+  <tr><th class="c" style="width:50%">Project Highlights / Achievements</th><th class="c">Comments</th></tr>
+  <tr><td>Recall target met</td><td>Test recall 0.917 for the churn class (target ≥ 0.80): 154 of 168 churners in the test set were flagged.</td></tr>
+  <tr><td>Clear improvement over the baseline</td><td>XGBoost F1 0.922 and ROC-AUC 0.985 vs Logistic Regression F1 0.665 and ROC-AUC 0.898; the dummy model finds no churners.</td></tr>
+  <tr><td>Explainable predictions</td><td>Every prediction returns a risk level (LOW / MEDIUM / HIGH), its top 3 factors in plain English and a suggested retention action.</td></tr>
+  <tr><td>Working, tested demo</td><td>FastAPI + web form run offline; 30 automated tests pass; Postman collection with 6 requests.</td></tr>
+  <tr><td>Reproducible pipeline</td><td>One command (python -m src.train) rebuilds all models, figures and metrics from the raw file with seed 42.</td></tr>
+  <tr><td>Ahead of schedule</td><td>Core work finished in 3 weeks instead of the planned 7.</td></tr>
+</table>
+
+</body>
+</html>
