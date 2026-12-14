@@ -1,0 +1,5 @@
+comparison,only_best_right,only_other_right,p_value,significant_at_0.05
+XGBoost vs Logistic Regression,127,14,0.0,True
+XGBoost vs Decision Tree,36,13,0.0014,True
+XGBoost vs Random Forest,17,12,0.4583,False
+XGBoost vs KNN,29,14,0.0315,True

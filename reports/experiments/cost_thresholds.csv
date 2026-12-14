@@ -1,0 +1,5 @@
+cost_ratio,threshold_from_train,test_cost_per_customer,test_cost_at_deployed_threshold,test_cost_contact_nobody,test_cost_contact_everyone,test_recall,test_precision,customers_contacted
+3,0.46,0.2069,0.2049,0.4966,1.0,0.9167,0.9167,168
+5,0.16,0.2374,0.2325,0.8276,1.0,0.9405,0.8272,191
+10,0.03,0.3005,0.3015,1.6552,1.0,0.9762,0.6189,265
+20,0.03,0.3399,0.4394,3.3103,1.0,0.9762,0.6189,265

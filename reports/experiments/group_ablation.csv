@@ -1,0 +1,9 @@
+setting,dropped_columns,cv_f1,cv_roc_auc,cv_recall,cv_f1_std,f1_drop_vs_full
+full model,-,0.8792,0.9758,0.8707,0.0152,0.0
+without Activity,"Tenure, OrderCount, DaySinceLastOrder, HourSpendOnApp",0.8085,0.9504,0.7653,0.037,0.0707
+without Satisfaction,"SatisfactionScore, Complain",0.8147,0.9579,0.7979,0.0149,0.0646
+without Value,"CashbackAmount, CouponUsed, OrderAmountHikeFromlastYear",0.8621,0.9735,0.8514,0.019,0.0171
+without Profile,"PreferredPaymentMode, PreferredLoginDevice, CityTier",0.8379,0.9673,0.8261,0.0125,0.0413
+without Other (6 columns),"WarehouseToHome, NumberOfDeviceRegistered, NumberOfAddress, Gender, PreferedOrderCat, MaritalStatus",0.8254,0.9547,0.8024,0.0114,0.0538
+without Tenure only,Tenure,0.8083,0.9558,0.7653,0.0308,0.0709
+without Complain only,Complain,0.8222,0.9617,0.7993,0.019,0.057

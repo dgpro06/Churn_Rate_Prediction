@@ -1,0 +1,5 @@
+model,imbalance_handling,cv_recall,cv_precision,cv_f1,cv_roc_auc,cv_f1_std
+Logistic Regression,class weights,0.832,0.5232,0.642,0.913,0.026
+Logistic Regression,SMOTE (no weights),0.832,0.5228,0.6417,0.9118,0.0268
+XGBoost,class weights,0.8707,0.8888,0.8792,0.9758,0.0152
+XGBoost,SMOTE (no weights),0.8217,0.8902,0.8542,0.9702,0.0127

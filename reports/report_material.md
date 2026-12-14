@@ -274,7 +274,101 @@ Screenshots: `docs/screenshots/form_empty.png`, `result_high_risk.png`, `result_
 
 ---
 
-## 10. Limitations
+## 10. Additional analyses (`src/experiments.py`, `notebooks/04_extra_analyses.ipynb`)
+
+These checks were added after the main experiment. They do **not** change the chosen model, its threshold, the app or
+the split. Thresholds, calibration and every "which variant is better" decision were made with 5-fold CV on the training
+set. Test-set numbers for new variants are reported for information only. Tables: `reports/experiments/`.
+
+### 10.1 How certain are the test scores? (bootstrap + McNemar)
+The test set has only 168 churners, so we resampled it 2,000 times (stratified bootstrap) to get 95% confidence intervals.
+
+| Model | Recall (95% CI) | F1 (95% CI) | ROC-AUC (95% CI) |
+|---|---|---|---|
+| XGBoost (chosen) | 0.917 (0.875–0.958) | 0.922 (0.892–0.950) | 0.985 (0.973–0.995) |
+| Random Forest | 0.917 (0.875–0.952) | 0.909 (0.877–0.938) | 0.989 (0.982–0.994) |
+
+- XGBoost is **significantly better** than Logistic Regression, Decision Tree and KNN (exact McNemar test, p < 0.001,
+  p = 0.001 and p = 0.032).
+- XGBoost vs **Random Forest is not significant**: the paired F1 difference is +0.014 with a 95% CI of −0.015 to +0.045,
+  and McNemar p = 0.46 (17 customers only XGBoost got right, 12 only Random Forest got right). The two are effectively tied
+  on this test set; XGBoost stays the choice because of the selection rule and its higher CV F1 (0.879 vs 0.846 out-of-fold).
+- Even the lower end of XGBoost's recall interval (0.875) is above the 0.80 target.
+
+Figure: `exp_bootstrap_ci.png`.
+
+### 10.2 Can the probabilities be trusted? (calibration)
+| Model | Brier score (lower = better) | Mean predicted churn | Actual churn rate |
+|---|---|---|---|
+| XGBoost (chosen) | **0.022** | 0.170 | 0.166 |
+| XGBoost + isotonic calibration | 0.023 | 0.166 | 0.166 |
+| Random Forest | 0.037 | 0.224 | 0.166 |
+| KNN | 0.037 | 0.161 | 0.166 |
+| Logistic Regression | 0.119 | 0.318 | 0.166 |
+
+- XGBoost's probabilities are already close to reality; isotonic calibration (fitted on training folds) did not improve
+  them, so the deployed model was left as it is. Logistic Regression over-predicts churn (a side effect of class weights).
+- Observed churn rate inside each risk band of the deployed model: **LOW** 836 customers, 1.6% churned · **MEDIUM** 16
+  customers, 6.2% churned · **HIGH** 163 customers, 94.5% churned. The bands separate customers well, but very few land in
+  MEDIUM because the model is confident.
+
+Figure: `exp_calibration.png`.
+
+### 10.3 Business view: who to contact, and at what cost
+- **Cumulative gains:** contacting the riskiest **10%** of customers (XGBoost ranking) reaches **60.7%** of all churners
+  (lift 6.1); the riskiest **20%** reaches **95.2%**. Logistic Regression reaches 47.6% and 75.0% for the same effort.
+- **Expected cost (assumed values):** the dataset has no money values, so we assumed one retention offer costs 1 unit and
+  a missed churner costs 3, 5, 10 or 20 units (and, simply, that a contacted churner is kept). The cost-minimising threshold
+  was chosen on out-of-fold training predictions:
+
+| Missed churner costs | Threshold (from training) | Test cost per customer | Cost at deployed threshold 0.50 | Contact nobody |
+|---|---|---|---|---|
+| 3× an offer | 0.46 | 0.207 | 0.205 | 0.497 |
+| 5× | 0.16 | 0.237 | 0.233 | 0.828 |
+| 10× | 0.03 | 0.300 | 0.301 | 1.655 |
+| 20× | 0.03 | 0.340 | 0.439 | 3.310 |
+
+  Up to a 10× ratio the deployed threshold is already close to the cheapest one. Only when losing a customer is very
+  expensive (20×) does a much lower threshold pay off (cost −23%), at the price of contacting 265 instead of 166 customers.
+
+Figures: `exp_cumulative_gains.png`, `exp_cost_threshold.png`.
+
+### 10.4 Would more data help? (learning curve)
+XGBoost's cross-validated F1 rises steadily from 0.611 with 324 training customers to 0.875 with 3,246, and ROC-AUC from
+0.877 to 0.974, without levelling off. Training scores stay at 1.000 (the model fits the training data perfectly). This
+gap means the model has high variance, and **more data would very likely still improve it**. Figure: `exp_learning_curve.png`.
+
+### 10.5 Which feature group matters most? (ablation, 5-fold CV on training)
+| Removed | CV F1 | Drop vs full model (0.879) |
+|---|---|---|
+| Activity (Tenure, OrderCount, DaySinceLastOrder, HourSpendOnApp) | 0.809 | −0.071 |
+| Tenure alone | 0.808 | −0.071 |
+| Satisfaction (SatisfactionScore, Complain) | 0.815 | −0.065 |
+| Complain alone | 0.822 | −0.057 |
+| Other (Gender, MaritalStatus, WarehouseToHome, devices, addresses, order category) | 0.825 | −0.054 |
+| Profile (payment mode, login device, city tier) | 0.838 | −0.041 |
+| Value (cashback, coupons, order growth) | 0.862 | −0.017 |
+
+Activity (almost entirely through Tenure) and Satisfaction (mostly Complain) matter most, which agrees with the SHAP and
+permutation rankings in section 6. The Value group adds the least. Figure: `exp_group_ablation.png`.
+
+### 10.6 SMOTE vs class weights (5-fold CV on training)
+| Model | Imbalance handling | CV recall | CV precision | CV F1 | CV ROC-AUC |
+|---|---|---|---|---|---|
+| Logistic Regression | class weights | 0.832 | 0.523 | 0.642 | 0.913 |
+| Logistic Regression | SMOTE | 0.832 | 0.523 | 0.642 | 0.912 |
+| XGBoost | class weights | **0.871** | 0.889 | **0.879** | **0.976** |
+| XGBoost | SMOTE | 0.822 | 0.890 | 0.854 | 0.970 |
+
+SMOTE (placed inside the pipeline so it only sees training folds) gave no gain for Logistic Regression and was worse for
+XGBoost, so class weights were kept, as planned.
+
+### 10.7 Soft-voting ensemble (Random Forest + XGBoost + KNN)
+Out-of-fold on the training set the ensemble scored F1 0.870 (recall 0.863) vs 0.879 (recall 0.871) for XGBoost alone, so
+by our rule it is **not** better and was not adopted. (For information only: on the test set it had recall 0.929,
+F1 0.915, ROC-AUC 0.993.)
+
+## 11. Limitations
 - **One dataset, one company:** a single public, anonymous dataset, so results may not generalise to other shops or markets.
 - **Snapshot, no time dimension:** we cannot see behaviour over time, so this is not true real-time churn prediction, and
   some patterns (recent buyers churning more) may reflect how churn was labelled.
@@ -282,12 +376,15 @@ Screenshots: `docs/screenshots/form_empty.png`, `result_high_risk.png`, `result_
   business choice.
 - **Slightly optimistic test scores:** the test set was used once to compare models and also to pick the winner. The
   cross-validation scores (F1 0.879) are the more conservative estimate.
-- **Very confident probabilities:** XGBoost gives many customers probabilities near 0 or 1. We did not calibrate them.
+- **Very confident probabilities:** XGBoost gives many customers probabilities near 0 or 1, so few land in the MEDIUM band.
+  A calibration check (section 10.2) showed the probabilities match observed churn rates well (Brier 0.022).
+- **Small test set:** 168 test churners give wide-ish confidence intervals; XGBoost and Random Forest are statistically tied (section 10.1).
+- **Assumed costs:** the cost analysis (section 10.3) uses assumed cost ratios, not real business figures.
 - **Personal attributes:** Gender and MaritalStatus are used. See the fairness check.
 - **Local demo only:** not a hosted, monitored production system.
 
-## 11. Future work
-Advanced models (deep learning, tuned stacked ensembles) and probability calibration · full hosted web deployment ·
+## 12. Future work
+Advanced models (deep learning, stacked ensembles) · more training data (the learning curve has not levelled off) · full hosted web deployment ·
 real-time scoring as new customer data arrives, with retraining and drift monitoring · a retention recommender that
 suggests the best offer for each customer.
 

@@ -1,0 +1,7 @@
+model,risk_band,range,customers,churners,observed_churn_rate,mean_predicted
+XGBoost,LOW,0.00-0.30,836,13,0.0156,0.0115
+XGBoost,MEDIUM,0.30-0.60,16,1,0.0625,0.4138
+XGBoost,HIGH,0.60-1.00,163,154,0.9448,0.9581
+XGBoost (isotonic-calibrated),LOW,0.00-0.30,832,11,0.0132,0.0249
+XGBoost (isotonic-calibrated),MEDIUM,0.30-0.60,29,10,0.3448,0.4307
+XGBoost (isotonic-calibrated),HIGH,0.60-1.00,154,147,0.9545,0.8792

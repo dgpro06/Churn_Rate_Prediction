@@ -117,6 +117,21 @@ costs a small retention offer.
   <img src="reports/figures/permutation_importance_best.png" width="48%" alt="Permutation importance">
 </p>
 
+### Extra analyses (`python -m src.experiments`, about 5 minutes)
+
+Run after training. They add evidence around the chosen model without changing it (decisions use training-set CV only):
+
+| Question | Finding |
+|---|---|
+| How certain are the scores? | XGBoost test F1 0.922 (95% bootstrap CI 0.892–0.950). Significantly better than LR, Decision Tree and KNN (McNemar), but **statistically tied with Random Forest** (p = 0.46). |
+| Are the probabilities trustworthy? | Yes: Brier score 0.022; isotonic calibration didn't improve it. HIGH band: 94.5% actually churned; LOW band: 1.6%. |
+| Business value? | Contacting the riskiest 10% of customers reaches 60.7% of churners; the riskiest 20% reaches 95.2%. Cost-based thresholds (assumed costs) in `reports/experiments/cost_thresholds.csv`. |
+| Would more data help? | Likely: CV F1 is still rising at full training size (0.611 → 0.875). |
+| Which feature group matters most? | Activity (mainly Tenure) and Satisfaction (mainly Complain); Value matters least. |
+| SMOTE or ensemble better? | No: SMOTE lowered XGBoost CV F1 (0.854 vs 0.879); a soft-voting RF+XGBoost+KNN ensemble scored 0.870. |
+
+Details: section 10 of the report material and `notebooks/04_extra_analyses.ipynb`.
+
 Full write-up: [reports/report_material.md](reports/report_material.md) · slides plan:
 [reports/presentation_outline.md](reports/presentation_outline.md).
 
@@ -180,10 +195,10 @@ original field. Risk levels are LOW < 0.30 ≤ MEDIUM < 0.60 ≤ HIGH. The bands
 
 ```
 ├── src/            config, data loading/cleaning/split, features, pipeline, train, evaluate, explain, EDA + plot style
-├── notebooks/      01_eda · 02_modelling · 03_explainability (all import from src/, Colab-ready)
+├── notebooks/      01_eda · 02_modelling · 03_explainability · 04_extra_analyses (all import from src/, Colab-ready)
 ├── app/            FastAPI (main, schemas, predictor), templates/index.html, static/ (CSS, JS, examples.json)
 ├── models/         churn_model.joblib (full pipeline) + model_metadata.json
-├── reports/        comparison tables, CV results, feature ranking, fairness check, figures/, report + slide material
+├── reports/        comparison tables, CV results, feature ranking, fairness check, experiments/, figures/, report + slide material
 ├── postman/        API collection
 ├── tests/          pipeline, feature and API tests
 └── data/           raw/ (dataset, not committed) · processed/split.json (customer IDs of the train/test split)
