@@ -307,11 +307,21 @@ models), and one hot encoding with the <code>handle_unknown</code> parameter set
 unknown categories. To ensure that our Pipeline object isn’t leaking any information from outside the training set, we
 wrote a unit test to check that the medians from the Imputer and the means from the Scaler match those from the training
 set.</p>
+<p>In formula form, a missing numeric value <i>x</i><sub><i>j</i></sub> is first replaced by the training median of column <i>j</i>, and the value is then standardised as</p>
+<div class="eq"><math display="block"><msub><mi>z</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow><mrow><msub><mi>σ</mi><mi>j</mi></msub></mrow></mfrac><mo>,</mo></math><span class="n">(6)</span></div>
+<p class="noindent">where <i>μ</i><sub><i>j</i></sub> and <i>σ</i><sub><i>j</i></sub> are the mean and standard deviation of column <i>j</i> in the training set only. A categorical field with levels <i>c</i><sub>1</sub>, …, <i>c</i><sub><i>K</i></sub> becomes <i>K</i> binary columns <i>e</i><sub><i>k</i></sub> = 𝟙[<i>x</i> = <i>c</i><sub><i>k</i></sub>].</p>
 
 <h3>B. Feature Engineering</h3>
 <p>We proceeded to engineer features based on our EDA findings. For each feature, we added it one-by-one into our
 dataset, and trained a logistic regression and an XGBoost model using 5-fold cross validation. We then kept the feature
 if it increased the mean ROC-AUC score of the two models on the training set by at least 0.001 (Table IV).</p>
+<p>With the indicator function 𝟙[·], the two kept features and the missing-value indicators are</p>
+<div class="eq"><math display="block"><mtext>IsNewCustomer</mtext><mo>=</mo><mo>𝟙</mo><mo stretchy="false">[</mo><mtext>Tenure</mtext><mo>≤</mo><mn>1</mn><mo stretchy="false">]</mo><mo>,</mo></math><span class="n"></span></div>
+<div class="eq"><math display="block"><mtext>OrderedInLastDay</mtext><mo>=</mo><mo>𝟙</mo><mo stretchy="false">[</mo><mtext>DaySinceLastOrder</mtext><mo>≤</mo><mn>1</mn><mo stretchy="false">]</mo><mo>,</mo></math><span class="n"></span></div>
+<div class="eq"><math display="block"><msub><mi>m</mi><mi>j</mi></msub><mo>=</mo><mo>𝟙</mo><mo stretchy="false">[</mo><msub><mi>x</mi><mi>j</mi></msub><mtext>&#160;is missing</mtext><mo stretchy="false">]</mo><mo>,</mo></math><span class="n">(7)</span></div>
+<p class="noindent">and a candidate feature <i>f</i> is kept when</p>
+<div class="eq"><math display="block"><mover accent="true"><mi>A</mi><mo stretchy="true">‾</mo></mover><mo stretchy="false">(</mo><mi>S</mi><mo>∪</mo><mo stretchy="false">{</mo><mi>f</mi><mo stretchy="false">}</mo><mo stretchy="false">)</mo><mo>−</mo><mover accent="true"><mi>A</mi><mo stretchy="true">‾</mo></mover><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo><mo>≥</mo><mn>0.001</mn><mo>,</mo></math><span class="n">(8)</span></div>
+<p class="noindent">where <i>S</i> is the current feature set and <i>Ā</i> = ½(AUC<sub>LR</sub> + AUC<sub>XGB</sub>) is the mean 5-fold CV ROC-AUC on the training set.</p>
 
 <div class="tblock"><p class="tcap"><span class="num">TABLE IV</span>Feature-Engineering Experiment (Mean CV ROC-AUC)</p>
 <table>
@@ -338,6 +348,15 @@ score. Class imbalance was corrected by using <code>class_weight="balanced"</cod
 <code>scale_pos_weight</code> = <i>n</i><sub>neg</sub>/<i>n</i><sub>pos</sub> = 3,385/673 ≃ 5.03, while in the KNN
 (which does not have any class weighting mechanism) the threshold was tuned instead. The hyper-parameters grid and the
 selected hyper-parameters are shown in Table V.</p>
+<p>With <code>class_weight="balanced"</code>, each class <i>c</i> gets the weight</p>
+<div class="eq"><math display="block"><msub><mi>w</mi><mi>c</mi></msub><mo>=</mo><mfrac><mrow><mi>n</mi></mrow><mrow><mn>2</mn><msub><mi>n</mi><mi>c</mi></msub></mrow></mfrac><mo>,</mo><mspace width="0.6em"/><msub><mi>w</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow><mn>4,058</mn></mrow><mrow><mn>2</mn><mo>·</mo><mn>673</mn></mrow></mfrac><mo>≈</mo><mn>3.01</mn><mo>,</mo></math><span class="n">(9)</span></div>
+<p class="noindent">where <i>n</i> is the number of training customers and <i>n</i><sub><i>c</i></sub> the number in class <i>c</i>; for non-churners <i>w</i><sub>0</sub> = 4,058/(2·3,385) ≈ 0.60. Logistic regression then minimises the weighted log-loss</p>
+<div class="eq"><math display="block"><msub><mi>ℒ</mi><mi>w</mi></msub><mo>=</mo><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>w</mi><msub><mi>y</mi><mi>i</mi></msub></msub><mo stretchy="false">[</mo><msub><mi>y</mi><mi>i</mi></msub><mi>log</mi><mo>&#8289;</mo><mspace width="0.15em"/><msub><mover><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mi>log</mi><mo>&#8289;</mo><mspace width="0.15em"/><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mover><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">]</mo><mo>,</mo></math><span class="n">(10)</span></div>
+<p class="noindent">and the trees use the same weights when computing the Gini impurity. The ratio <i>w</i><sub>1</sub>/<i>w</i><sub>0</sub> ≈ 5.03 is the same as the XGBoost <code>scale_pos_weight</code>, so every weighted model gives a churner about five times the weight of a non-churner. For KNN with distance weights, the churn probability of a customer <i>x</i> is</p>
+<div class="eq"><math display="block"><mover><mi>p</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>N</mi><mi>k</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></munder><mfrac><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><mi>d</mi><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>N</mi><mi>k</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></munder><mfrac><mrow><mn>1</mn></mrow><mrow><mi>d</mi><mo stretchy="false">(</mo><mi>x</mi><mo>,</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow></mfrac><mo>,</mo></math><span class="n">(11)</span></div>
+<p class="noindent">where <i>N</i><sub><i>k</i></sub>(<i>x</i>) are the <i>k</i> nearest training customers under the Euclidean distance <i>d</i> on the standardised features. For each model, the grid search picks the setting</p>
+<div class="eq"><math display="block"><msup><mi>θ</mi><mo>*</mo></msup><mo>=</mo><munder><mrow><mi>arg</mi><mo>&#8289;</mo><mi>max</mi></mrow><mrow><mi>θ</mi><mo>∈</mo><mi>Θ</mi></mrow></munder><mfrac><mrow><mn>1</mn></mrow><mrow><mn>5</mn></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mn>5</mn></munderover><msubsup><mi>F</mi><mn>1</mn><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msubsup><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">)</mo><mo>,</mo></math><span class="n">(12)</span></div>
+<p class="noindent">where Θ is the grid in Table V and <i>F</i><sub>1</sub><sup>(<i>k</i>)</sup> is the F1-score on validation fold <i>k</i>.</p>
 
 <div class="tblock"><p class="tcap"><span class="num">TABLE V</span>Tuning Grids and Selected Hyper-Parameters</p>
 <table>
@@ -353,8 +372,9 @@ selected hyper-parameters are shown in Table V.</p>
 <h3>D. Decision Threshold Selection</h3>
 <p>For each of the models, the out-of-fold predictions <i>p̂</i><sub>oof</sub> for each of the samples in the training
 set were calculated with <code>cross_val_predict</code> with 5 folds. After that, the optimum threshold was selected
-with the following criteria (recap of the proposal, equation 6):</p>
-<div class="eq"><math display="block"><msup><mi>τ</mi><mo>*</mo></msup><mo>=</mo><munder><mrow><mi>arg</mi><mo>&#8289;</mo><mi>max</mi></mrow><mrow><mi>τ</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0.05</mn><mo>,</mo><mo>…</mo><mo>,</mo><mn>0.95</mn><mo stretchy="false">}</mo></mrow></munder><msub><mi>F</mi><mn>1</mn></msub><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mspace width="0.5em"/><mtext>subject to:</mtext><mspace width="0.5em"/><mtext>Recall</mtext><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mo>≥</mo><mn>0.80</mn></math><span class="n">(6)</span></div>
+with the following criteria (recap of the proposal, equation 13):</p>
+<div class="eq"><math display="block"><msup><mi>τ</mi><mo>*</mo></msup><mo>=</mo><munder><mrow><mi>arg</mi><mo>&#8289;</mo><mi>max</mi></mrow><mrow><mi>τ</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>0.05</mn><mo>,</mo><mo>…</mo><mo>,</mo><mn>0.95</mn><mo stretchy="false">}</mo></mrow></munder><msub><mi>F</mi><mn>1</mn></msub><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo></math><span class="n"></span></div>
+<div class="eq"><math display="block"><mtext>subject to</mtext><mspace width="0.5em"/><mtext>Recall</mtext><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mo>≥</mo><mn>0.80</mn></math><span class="n">(13)</span></div>
 <p class="noindent">This was done on the training set only, and the test set is kept completely untouched until the end.
 The selected thresholds were 0.50 for the XGB, 0.52 for the RF, 0.56 for the LR and 0.35 for the KNN. For the DT, since
 it was not pruned, the predicted probabilities were almost always either 0 or 1, so it did not achieve 0.80 of
@@ -365,6 +385,9 @@ out-of-fold recall for any threshold; thus it was set to 0.95, where it has the 
 recall, F1 score and ROC-AUC on the test set. In case of different models achieving the best in different metrics, the
 one with the highest F1 score that still has a recall of at least 0.80 will be selected. All models will only be scored
 once, in the test set, which has 1,015 customers.</p>
+<p>Written as a formula, the chosen model is</p>
+<div class="eq"><math display="block"><msup><mi>m</mi><mo>*</mo></msup><mo>=</mo><munder><mrow><mi>arg</mi><mo>&#8289;</mo><mi>max</mi></mrow><mrow><mi>m</mi><mo>∈</mo><mi>ℳ</mi><mo>:</mo><msub><mi>R</mi><mi>m</mi></msub><mo>≥</mo><mn>0.80</mn></mrow></munder><msub><mi>F</mi><mrow><mn>1</mn><mo>,</mo><mi>m</mi></mrow></msub><mo>,</mo></math><span class="n">(14)</span></div>
+<p class="noindent">where ℳ is the set of five models and <i>R</i><sub><i>m</i></sub> and <i>F</i><sub>1,<i>m</i></sub> are the test-set recall and F1-score of model <i>m</i>.</p>
 
 <h2>VII. System Implementation</h2>
 <h3>A. Repository Structure</h3>
@@ -554,7 +577,7 @@ and payment are the most influential fields, pushing the prediction up by <i>φ<
 deemed less relevant but nonetheless pushed the prediction down by −0.76 logit in total. In the end, the final
 prediction is given by (5):</p>
 <div class="eq"><math display="block"><mtext>logit</mtext><mo>&#8289;</mo><mover><mi>p</mi><mo>^</mo></mover><mo>≈</mo><mn>0</mn><mo>+</mo><mn>3.78</mn><mo>+</mo><mn>2.26</mn><mo>+</mo><mn>0.95</mn><mo>−</mo><mn>0.76</mn><mo>=</mo><mn>6.23</mn><mo>,</mo></math><span class="n"></span></div>
-<div class="eq"><math display="block"><mover><mi>p</mi><mo>^</mo></mover><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>6.23</mn></mrow></msup></mrow></mfrac><mo>≈</mo><mn>0.998</mn><mo>.</mo></math><span class="n">(7)</span></div>
+<div class="eq"><math display="block"><mover><mi>p</mi><mo>^</mo></mover><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>6.23</mn></mrow></msup></mrow></mfrac><mo>≈</mo><mn>0.998</mn><mo>.</mo></math><span class="n">(15)</span></div>
 <p>This is a very high probability of churn, so they are predicted to leave. On the contrary, a loyal customer tested
 with 14 months of tenure and no complaint would have a very low probability of churn (<i>p̂</i> = 0.0004, prediction:
 LOW). They are expected to stay mainly because of their long tenure (−3.72 logit) and lack of complaint (−1.17
