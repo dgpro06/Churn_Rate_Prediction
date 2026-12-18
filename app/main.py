@@ -75,7 +75,10 @@ async def missing_fields_error(request: Request, exc: MissingFieldsError) -> JSO
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def index(request: Request):
-    return templates.TemplateResponse(request, "index.html", {"title": "CSE440 · Customer Churn Prediction"})
+    # ?v=<last change time> makes the browser reload app.js / style.css after every update (no stale cache)
+    version = int(max((APP_DIR / "static" / f).stat().st_mtime for f in ("app.js", "style.css")))
+    return templates.TemplateResponse(request, "index.html",
+                                      {"title": "CSE440 · Customer Churn Prediction", "asset_version": version})
 
 
 @app.get("/health", tags=["status"])
