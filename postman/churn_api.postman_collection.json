@@ -180,7 +180,7 @@
         "description": "Real test-set customer who stayed.",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"CustomerID\": 2001,\n  \"Tenure\": 1,\n  \"Complain\": 1,\n  \"NumberOfAddress\": 2,\n  \"CashbackAmount\": 120,\n  \"SatisfactionScore\": 3,\n  \"MaritalStatus\": \"Single\",\n  \"WarehouseToHome\": 20,\n  \"OrderAmountHikeFromlastYear\": 14\n}",
+          "raw": "{\n  \"CustomerID\": 2001,\n  \"Tenure\": 1,\n  \"Complain\": 1,\n  \"NumberOfAddress\": 2,\n  \"CashbackAmount\": 120,\n  \"SatisfactionScore\": 3,\n  \"WarehouseToHome\": 20,\n  \"OrderAmountHikeFromlastYear\": 14,\n  \"DaySinceLastOrder\": 1\n}",
           "options": {
             "raw": {
               "language": "json"

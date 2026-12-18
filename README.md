@@ -156,11 +156,12 @@ as `"COD"` are accepted.
 | You send | Model used | Test recall / F1 / ROC-AUC |
 |---|---|---|
 | All fields (numbers that can be missing may be `null`) | **Full** XGBoost, 18 fields | 0.917 / 0.922 / 0.985 |
-| Only the 8 key fields: Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, MaritalStatus, WarehouseToHome, OrderAmountHikeFromlastYear | **Quick** XGBoost, same settings, trained on those 8 only | 0.857 / 0.865 / 0.975 |
+| Only the 8 key fields: Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, WarehouseToHome, OrderAmountHikeFromlastYear, DaySinceLastOrder | **Quick** XGBoost, same settings, trained on those 8 only | 0.923 / 0.904 / 0.984 |
 
 The quick model exists because filling most of the form with typical values does not work: with only 8 of 18 fields given,
 the full model's recall drops to 0.64. The 8 key fields were chosen on the training set only (permutation importance on CV
-folds, then the smallest set within 0.01 out-of-fold F1 of the best); see `src/quick_model.py` and
+folds, then the smallest set within 0.01 out-of-fold F1 of the best). Personal attributes (MaritalStatus, Gender) are
+not allowed in the short form, for fairness; see `src/quick_model.py` and
 `reports/quick_model_k_search.csv`. The response says which model was used (`model_used`, `fields_used`).
 
 **Suggested discount:** every prediction includes `suggested_discount` (percent + reason). It is a transparent

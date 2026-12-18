@@ -1,18 +1,18 @@
 {
   "project": "CSE440 \u00b7 Customer Churn Prediction",
   "model_name": "XGBoost (quick, 8 fields)",
-  "trained_at": "2026-12-18T09:19:02",
+  "trained_at": "2026-12-18T09:33:44",
   "fields": [
     "Tenure",
     "Complain",
     "NumberOfAddress",
     "CashbackAmount",
     "SatisfactionScore",
-    "MaritalStatus",
     "WarehouseToHome",
-    "OrderAmountHikeFromlastYear"
+    "OrderAmountHikeFromlastYear",
+    "DaySinceLastOrder"
   ],
-  "threshold": 0.56,
+  "threshold": 0.42,
   "selection": "smallest k in 4-10 with out-of-fold F1 within 0.01 of the best",
   "field_ranking_train": {
     "Tenure": 0.1895,
@@ -34,6 +34,10 @@
     "CouponUsed": 0.0008,
     "HourSpendOnApp": 0.0003
   },
+  "excluded_from_quick": [
+    "MaritalStatus",
+    "Gender"
+  ],
   "k_search": [
     {
       "k": 4,
@@ -53,62 +57,62 @@
     },
     {
       "k": 6,
-      "added_field": "MaritalStatus",
-      "threshold": 0.45,
-      "oof_f1": 0.7714,
-      "oof_recall": 0.8024,
-      "oof_roc_auc": 0.9425
+      "added_field": "WarehouseToHome",
+      "threshold": 0.39,
+      "oof_f1": 0.8417,
+      "oof_recall": 0.8574,
+      "oof_roc_auc": 0.9667
     },
     {
       "k": 7,
-      "added_field": "WarehouseToHome",
-      "threshold": 0.35,
-      "oof_f1": 0.7963,
-      "oof_recall": 0.8366,
-      "oof_roc_auc": 0.9523
+      "added_field": "OrderAmountHikeFromlastYear",
+      "threshold": 0.36,
+      "oof_f1": 0.8626,
+      "oof_recall": 0.8722,
+      "oof_roc_auc": 0.9711
     },
     {
       "k": 8,
-      "added_field": "OrderAmountHikeFromlastYear",
-      "threshold": 0.56,
-      "oof_f1": 0.8237,
-      "oof_recall": 0.8158,
-      "oof_roc_auc": 0.9572
+      "added_field": "DaySinceLastOrder",
+      "threshold": 0.42,
+      "oof_f1": 0.8738,
+      "oof_recall": 0.8796,
+      "oof_roc_auc": 0.9736
     },
     {
       "k": 9,
-      "added_field": "DaySinceLastOrder",
-      "threshold": 0.39,
-      "oof_f1": 0.8336,
+      "added_field": "PreferedOrderCat",
+      "threshold": 0.33,
+      "oof_f1": 0.8203,
       "oof_recall": 0.841,
-      "oof_roc_auc": 0.963
+      "oof_roc_auc": 0.9606
     },
     {
       "k": 10,
-      "added_field": "PreferedOrderCat",
-      "threshold": 0.33,
-      "oof_f1": 0.8304,
-      "oof_recall": 0.8514,
-      "oof_roc_auc": 0.9651
+      "added_field": "PreferredPaymentMode",
+      "threshold": 0.39,
+      "oof_f1": 0.836,
+      "oof_recall": 0.8559,
+      "oof_roc_auc": 0.965
     }
   ],
   "oof_metrics": {
-    "f1": 0.8237,
-    "recall": 0.8158,
-    "roc_auc": 0.9572
+    "f1": 0.8738,
+    "recall": 0.8796,
+    "roc_auc": 0.9736
   },
   "test_metrics": {
-    "accuracy": 0.9557,
-    "precision": 0.8727,
-    "recall": 0.8571,
-    "f1": 0.8649,
-    "roc_auc": 0.9752
+    "accuracy": 0.9675,
+    "precision": 0.8857,
+    "recall": 0.9226,
+    "f1": 0.9038,
+    "roc_auc": 0.9842
   },
   "confusion_matrix": {
-    "tp": 144,
-    "tn": 826,
-    "fp": 21,
-    "fn": 24
+    "tp": 155,
+    "tn": 827,
+    "fp": 20,
+    "fn": 13
   },
   "full_model_test_metrics": {
     "accuracy": 0.9744,

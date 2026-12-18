@@ -1,8 +1,8 @@
 k,fields,threshold,oof_f1,oof_recall,oof_roc_auc
 4,"Tenure, Complain, NumberOfAddress, CashbackAmount",0.45,0.784,0.8009,0.9421
 5,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore",0.29,0.8131,0.8499,0.9559
-6,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, MaritalStatus",0.45,0.7714,0.8024,0.9425
-7,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, MaritalStatus, WarehouseToHome",0.35,0.7963,0.8366,0.9523
-8,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, MaritalStatus, WarehouseToHome, OrderAmountHikeFromlastYear",0.56,0.8237,0.8158,0.9572
-9,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, MaritalStatus, WarehouseToHome, OrderAmountHikeFromlastYear, DaySinceLastOrder",0.39,0.8336,0.841,0.963
-10,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, MaritalStatus, WarehouseToHome, OrderAmountHikeFromlastYear, DaySinceLastOrder, PreferedOrderCat",0.33,0.8304,0.8514,0.9651
+6,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, WarehouseToHome",0.39,0.8417,0.8574,0.9667
+7,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, WarehouseToHome, OrderAmountHikeFromlastYear",0.36,0.8626,0.8722,0.9711
+8,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, WarehouseToHome, OrderAmountHikeFromlastYear, DaySinceLastOrder",0.42,0.8738,0.8796,0.9736
+9,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, WarehouseToHome, OrderAmountHikeFromlastYear, DaySinceLastOrder, PreferedOrderCat",0.33,0.8203,0.841,0.9606
+10,"Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, WarehouseToHome, OrderAmountHikeFromlastYear, DaySinceLastOrder, PreferedOrderCat, PreferredPaymentMode",0.39,0.836,0.8559,0.965

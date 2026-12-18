@@ -11,6 +11,7 @@ How (training set only, no leakage):
    folds of a 5-fold CV on the training set.
 2. For k = 4..10 top fields, train the pipeline and get out-of-fold predictions; pick each k's threshold
    with the same rule as the main models (max F1 with recall >= 0.80).
+   (personal attributes in EXCLUDED_FROM_QUICK are never candidates)
 3. Keep the SMALLEST k whose out-of-fold F1 is within 0.01 of the best k (fewer fields to type).
 4. Fit on the full training set, score once on the test set, save model + metadata.
 Hyper-parameters are the full XGBoost's tuned values (not re-tuned).
@@ -35,6 +36,10 @@ from src.pipeline import build_pipeline
 from src.train import CV, model_specs
 
 K_RANGE = range(4, 11)
+# Personal attributes are left out of the quick form (team decision, 2026-12-18): MaritalStatus was a key
+# field, but it is a personal trait with a fairness concern (see the fairness check), so the short form asks
+# about behaviour instead. The full model still uses every field.
+EXCLUDED_FROM_QUICK = ["MaritalStatus", "Gender"]
 TOLERANCE = 0.01  # accept a smaller field set if its out-of-fold F1 is at most this much below the best
 ENGINEERED_INPUTS = {"IsNewCustomer": ["Tenure"], "OrderedInLastDay": ["DaySinceLastOrder"]}
 
@@ -69,8 +74,10 @@ def main() -> dict:
 
     print("[1/3] Ranking fields (permutation importance on training CV folds)")
     full = quick_pipeline(config.FEATURE_COLS, model, eng, ind)
-    ranking = rank_fields_on_train(full, X, y)
-    print(ranking.round(4).to_string())
+    ranking_all = rank_fields_on_train(full, X, y)
+    print(ranking_all.round(4).to_string())
+    ranking = ranking_all.drop(EXCLUDED_FROM_QUICK)
+    print(f"  excluded from the quick form (personal attributes): {EXCLUDED_FROM_QUICK}")
 
     print("[2/3] Choosing how many fields (out-of-fold F1 on the training set)")
     rows = []
@@ -100,7 +107,8 @@ def main() -> dict:
         "fields": fields,
         "threshold": threshold,
         "selection": f"smallest k in {K_RANGE.start}-{K_RANGE.stop - 1} with out-of-fold F1 within {TOLERANCE} of the best",
-        "field_ranking_train": {k: round(float(v), 4) for k, v in ranking.items()},
+        "field_ranking_train": {k: round(float(v), 4) for k, v in ranking_all.items()},
+        "excluded_from_quick": EXCLUDED_FROM_QUICK,
         "k_search": table.assign(fields=table["fields"].apply(lambda f: f[-1])).rename(columns={"fields": "added_field"})
                          .round(4).to_dict(orient="records"),
         "oof_metrics": {"f1": round(float(chosen["oof_f1"]), 4), "recall": round(float(chosen["oof_recall"]), 4),
