@@ -75,36 +75,52 @@
       const options = meta.type === "category"
         ? state.info.categorical_values[name].map((v) => [v, v])
         : meta.options.map((o) => (Array.isArray(o) ? o : [o, o]));
-      input = el("select", { name, required: true },
+      input = el("select", { name },
         el("option", { value: "", text: "Choose…", disabled: true, selected: true }),
         options.map(([v, t]) => el("option", { value: v, text: t })));
     } else {
-      const placeholder = range ? `median ${range.median}` : "";
       input = el("input", {
         type: "number", name, inputmode: "decimal",
-        min: 0, max: range ? range.max : undefined, step: meta.step || "any", placeholder,
+        min: 0, max: range ? range.max : undefined, step: meta.step || "any",
       });
     }
     wrap.append(input);
     const hintBits = [];
     if (meta.hint) hintBits.push(meta.hint);
-    if (range && !meta.type) hintBits.push(`0–${range.max} in training data`);
+    if (range && !meta.type) hintBits.push(`0–${range.max}`);
     if (hintBits.length) wrap.append(el("span", { class: "field__hint", text: hintBits.join(" · ") }));
     wrap.append(el("span", { class: "field__error", hidden: true }));
     return wrap;
   }
 
   function buildForm() {
-    const groups = { ...state.info.feature_groups, Other: OTHER };
     const host = $("#field-groups");
     host.replaceChildren();
+    const quick = state.info.quick_model;
+    const key = quick ? quick.fields : [];
+    if (key.length) {
+      host.append(el("fieldset", { class: "group group--key" },
+        el("legend", { class: "group__head" },
+          el("span", { class: "group__title", text: "Key details" }),
+          el("span", { class: "group__hint", text: "required · enough for a quick prediction" })),
+        el("div", { class: "group__grid" }, key.map(buildField))));
+    }
+    const groups = { ...state.info.feature_groups, Other: OTHER };
+    const more = el("details", { class: "more", id: "more-details", open: key.length ? undefined : true },
+      el("summary", { class: "more__summary" },
+        el("span", { class: "more__title", text: key.length ? "More details (optional)" : "Customer details" }),
+        el("span", { class: "more__hint", text: key.length
+          ? "fill these too for the full model, which is more accurate" : "" })));
     for (const [group, fields] of Object.entries(groups)) {
-      host.append(el("fieldset", { class: "group" },
+      const rest = fields.filter((f) => !key.includes(f));
+      if (!rest.length) continue;
+      more.append(el("fieldset", { class: "group" },
         el("legend", { class: "group__head" },
           el("span", { class: "group__title", text: group }),
           el("span", { class: "group__hint", text: GROUP_HINTS[group] || "" })),
-        el("div", { class: "group__grid" }, fields.map(buildField))));
+        el("div", { class: "group__grid" }, rest.map(buildField))));
     }
+    host.append(more);
   }
 
   // fieldsets/legends need a small reset to look like the design
@@ -129,6 +145,8 @@
 
   function fillForm(customer) {
     clearErrors();
+    const more = $("#more-details");
+    if (more) more.open = true;
     form.elements.CustomerID.value = customer.CustomerID ?? "";
     for (const name of state.info.feature_columns) {
       const v = customer[name];
@@ -207,7 +225,15 @@
           Object.assign(el("span"), { style: `width:${Math.round((Math.abs(f.impact) / maxImpact) * 100)}%` }))));
     }
     $(".action__text", tpl).textContent = r.suggested_action;
-    $(".result__meta", tpl).textContent = `Model: ${r.model_name} · impacts are SHAP values (log-odds) · ${new Date().toLocaleTimeString()}`;
+    const d = r.suggested_discount;
+    const disc = $(".discount", tpl);
+    disc.classList.toggle("discount--none", d.percent === 0);
+    $(".discount__value", tpl).textContent = d.percent === 0 ? "No discount" : `${d.percent}% off`;
+    $(".discount__reason", tpl).textContent = d.reason;
+    const used = r.model_used === "quick"
+      ? `Quick model (${r.fields_used} key fields) · fill the optional details for the full model`
+      : `Full model (${r.fields_used} fields)`;
+    $(".result__meta", tpl).textContent = `${used} · ${r.model_name} · impacts are SHAP values (log-odds) · ${new Date().toLocaleTimeString()}`;
 
     resultEl.classList.remove("result--empty", "is-updating");
     resultEl.replaceChildren(tpl);
@@ -250,6 +276,8 @@
     setTimeout(() => {
       clearErrors();
       form.querySelectorAll("select").forEach((s) => (s.selectedIndex = 0));
+      const more = $("#more-details");
+      if (more && state.info.quick_model) more.open = false;
     });
     resultEl.className = "card result result--empty";
     resultEl.innerHTML = '<div class="result__placeholder"><div class="placeholder-gauge" aria-hidden="true"><span></span></div>' +
@@ -288,6 +316,11 @@
       ["Precision", fmt(m.precision), `${cm.fp} false alarms`],
       ["Threshold", fmt(info.threshold, 2), "chosen on training data"],
     ];
+    if (info.quick_model) {
+      const q = info.quick_model;
+      stats.push(["Quick model", `F1 ${fmt(q.test_metrics.f1)}`,
+        `${q.fields.length} key fields · recall ${fmt(q.test_metrics.recall)} · ROC-AUC ${fmt(q.test_metrics.roc_auc)}`]);
+    }
     $("#stat-row").replaceChildren(...stats.map(([label, value, sub]) =>
       el("div", { class: "card stat" }, el("p", { class: "stat__label", text: label }),
         el("p", { class: "stat__value", text: value }), el("p", { class: "stat__sub", text: sub }))));

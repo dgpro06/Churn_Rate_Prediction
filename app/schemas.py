@@ -58,7 +58,12 @@ EXAMPLE_REQUEST = {
 
 
 class CustomerIn(BaseModel):
-    """One customer. Numeric fields that can be missing in real data accept null (the model imputes them)."""
+    """One customer. Every field is optional here; the predictor decides which model can be used:
+
+    - all of FULL_REQUIRED given -> full model (18 fields; a missing number is imputed as in training)
+    - otherwise the quick model's key fields must all be given -> quick model
+    - otherwise 422 listing the missing key fields
+    """
 
     model_config = ConfigDict(extra="forbid", json_schema_extra={"example": EXAMPLE_REQUEST})
 
@@ -69,27 +74,29 @@ class CustomerIn(BaseModel):
     DaySinceLastOrder: Optional[float] = Field(None, ge=0, description="Days since the last order")
     HourSpendOnApp: Optional[float] = Field(None, ge=0, description="Hours spent on the app/website")
     # Satisfaction
-    SatisfactionScore: int = Field(..., ge=1, le=5, description="1 (low) to 5 (high)")
-    Complain: Literal[0, 1] = Field(..., description="1 if a complaint was raised last month")
+    SatisfactionScore: Optional[int] = Field(None, ge=1, le=5, description="1 (low) to 5 (high)")
+    Complain: Optional[Literal[0, 1]] = Field(None, description="1 if a complaint was raised last month")
     # Value
-    CashbackAmount: float = Field(..., ge=0, description="Average cashback last month")
+    CashbackAmount: Optional[float] = Field(None, ge=0, description="Average cashback last month")
     CouponUsed: Optional[float] = Field(None, ge=0, description="Coupons used last month")
     OrderAmountHikeFromlastYear: Optional[float] = Field(None, ge=0, description="% growth in order amount")
     # Profile
-    PreferredPaymentMode: str
-    PreferredLoginDevice: str
-    CityTier: Literal[1, 2, 3]
+    PreferredPaymentMode: Optional[str] = None
+    PreferredLoginDevice: Optional[str] = None
+    CityTier: Optional[Literal[1, 2, 3]] = None
     # Other
-    Gender: str
-    MaritalStatus: str
-    PreferedOrderCat: str = Field(..., description="Preferred order category (original column spelling)")
-    NumberOfDeviceRegistered: int = Field(..., ge=1)
-    NumberOfAddress: int = Field(..., ge=1)
+    Gender: Optional[str] = None
+    MaritalStatus: Optional[str] = None
+    PreferedOrderCat: Optional[str] = Field(None, description="Preferred order category (original column spelling)")
+    NumberOfDeviceRegistered: Optional[int] = Field(None, ge=1)
+    NumberOfAddress: Optional[int] = Field(None, ge=1)
     WarehouseToHome: Optional[float] = Field(None, ge=0, description="Distance warehouse -> home (km)")
 
     @field_validator(*config.CATEGORICAL_COLS, mode="before")
     @classmethod
     def normalise_category(cls, v, info: ValidationInfo):
+        if v is None:  # not given: allowed when the quick model can be used (checked in the predictor)
+            return None
         if not isinstance(v, str) or not v.strip():
             raise ValueError("must be a non-empty text value")
         accepted = _accepted_labels(info.field_name)
@@ -120,6 +127,11 @@ class Factor(BaseModel):
     text: str
 
 
+class Discount(BaseModel):
+    percent: int = Field(ge=0, le=100, description="Suggested one-off discount on the next order")
+    reason: str = Field(description="Why this size (business rule in src/config.py, not learned from data)")
+
+
 class PredictionOut(BaseModel):
     customer_id: Optional[int] = None
     churn_probability: float = Field(ge=0, le=1)
@@ -129,7 +141,10 @@ class PredictionOut(BaseModel):
     threshold: float
     top_factors: list[Factor]
     suggested_action: str
+    suggested_discount: Discount
     model_name: str
+    model_used: Literal["full", "quick"] = Field(description="full = all 18 fields; quick = key fields only")
+    fields_used: int
 
 
 class BatchIn(BaseModel):

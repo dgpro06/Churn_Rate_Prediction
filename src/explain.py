@@ -185,12 +185,37 @@ def risk_level(probability: float, bands: dict[str, list[float]] | None = None) 
     return "LOW"
 
 
-def suggested_action(risk: str, factors: list[dict]) -> str:
+def suggest_discount(probability: float, row: dict, policy: dict | None = None) -> dict:
+    """Size of the retention discount, from the business rule in config.DISCOUNT_POLICY.
+
+    Not learned from data (the dataset has no information on how customers react to offers):
+    the highest probability tier reached sets the base %, new customers get a bonus, capped at max_pct.
+    """
+    policy = policy or config.DISCOUNT_POLICY
+    base = 0
+    for start, pct in policy["tiers"]:
+        if probability >= start:
+            base = pct
+    tenure = _num(row.get("Tenure"))
+    is_new = base > 0 and tenure is not None and tenure <= policy["new_customer_months"]
+    pct = min(base + (policy["new_customer_bonus_pct"] if is_new else 0), policy["max_pct"])
+    if pct == 0:
+        reason = "No discount needed: the customer is likely to stay."
+    else:
+        reason = f"{base}% for a churn probability of {probability:.2f}"
+        if is_new:
+            reason += f", +{policy['new_customer_bonus_pct']}% because the customer is new ({_plural(tenure, 'month')})"
+        reason += "."
+    return {"percent": int(pct), "reason": reason}
+
+
+def suggested_action(risk: str, factors: list[dict], discount_pct: int | None = None) -> str:
     """Business action for the risk level, refined by the top factor where the fix is obvious."""
+    offer = f"a {discount_pct}% discount" if discount_pct else "a discount or cashback"
     base = {
         "LOW": "No action needed — keep normal engagement",
-        "MEDIUM": "Send a reminder or a personalised recommendation",
-        "HIGH": "Send a retention offer (discount or cashback) and schedule a support call",
+        "MEDIUM": f"Send a reminder with {offer} on the next order",
+        "HIGH": f"Send a retention offer ({offer}) and schedule a support call",
     }[risk]
     if risk == "LOW" or not factors:
         return base

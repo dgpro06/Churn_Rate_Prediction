@@ -148,9 +148,27 @@ Full write-up: [reports/report_material.md](reports/report_material.md) · slide
 | `POST` | `/predict/batch` | Up to 1,000 customers |
 | `GET` | `/docs` | Swagger UI (FastAPI loads its assets from a CDN, so this page needs internet; the web form doesn't) |
 
-Request fields are the dataset's column names (original spellings such as `PreferedOrderCat` are kept). Numeric fields
-that can be missing accept `null`. Aliases such as `"COD"` are accepted. Invalid input returns **422** with one
-message per field:
+Request fields are the dataset's column names (original spellings such as `PreferedOrderCat` are kept). Aliases such
+as `"COD"` are accepted.
+
+**Two models, chosen automatically per request:**
+
+| You send | Model used | Test recall / F1 / ROC-AUC |
+|---|---|---|
+| All fields (numbers that can be missing may be `null`) | **Full** XGBoost, 18 fields | 0.917 / 0.922 / 0.985 |
+| Only the 8 key fields: Tenure, Complain, NumberOfAddress, CashbackAmount, SatisfactionScore, MaritalStatus, WarehouseToHome, OrderAmountHikeFromlastYear | **Quick** XGBoost, same settings, trained on those 8 only | 0.857 / 0.865 / 0.975 |
+
+The quick model exists because filling most of the form with typical values does not work: with only 8 of 18 fields given,
+the full model's recall drops to 0.64. The 8 key fields were chosen on the training set only (permutation importance on CV
+folds, then the smallest set within 0.01 out-of-fold F1 of the best); see `src/quick_model.py` and
+`reports/quick_model_k_search.csv`. The response says which model was used (`model_used`, `fields_used`).
+
+**Suggested discount:** every prediction includes `suggested_discount` (percent + reason). It is a transparent
+**business rule, not learned from data** (the dataset has no information on how customers react to offers), set in
+`DISCOUNT_POLICY` in `src/config.py`: churn probability < 0.30 → 0%, 0.30–0.60 → 5%, 0.60–0.80 → 10%, ≥ 0.80 → 15%,
++5% for new customers (tenure ≤ 1 month, the highest-churn group), capped at 20%.
+
+Invalid input returns **422** with one message per field:
 
 ```json
 {"error": "Invalid input", "details": [{"field": "CityTier", "message": "Input should be 1, 2 or 3"}]}
@@ -171,15 +189,18 @@ Example response:
     {"feature": "Complain", "value": 1.0, "impact": 2.258, "direction": "increases_risk", "text": "Complaint filed recently"},
     {"feature": "PreferredPaymentMode", "value": "E wallet", "impact": 0.951, "direction": "increases_risk", "text": "Pays by E wallet"}
   ],
-  "suggested_action": "Send a retention offer (discount or cashback) and schedule a support call; add the customer to the new-customer onboarding programme",
-  "model_name": "XGBoost"
+  "suggested_action": "Send a retention offer (a 20% discount) and schedule a support call; add the customer to the new-customer onboarding programme",
+  "suggested_discount": {"percent": 20, "reason": "15% for a churn probability of 1.00, +5% because the customer is new (1 month)."},
+  "model_name": "XGBoost",
+  "model_used": "full",
+  "fields_used": 18
 }
 ```
 
 `impact` is the SHAP value (log-odds) of that customer field, with one-hot and indicator columns summed back to the
 original field. Risk levels are LOW < 0.30 ≤ MEDIUM < 0.60 ≤ HIGH. The bands live in `models/model_metadata.json`.
 
-**Postman:** import `postman/churn_api.postman_collection.json`. It has 6 requests with tests, and `{{base_url}}` defaults to `http://127.0.0.1:8000`.
+**Postman:** import `postman/churn_api.postman_collection.json`. It has 7 requests with tests (including a quick prediction with key fields only), and `{{base_url}}` defaults to `http://127.0.0.1:8000`.
 
 ---
 

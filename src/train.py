@@ -388,7 +388,12 @@ def finalize(res: dict) -> dict:
 
 
 def main() -> dict:
-    return finalize(run_training())
+    res = finalize(run_training())
+    from src import quick_model  # local import: quick_model imports from this module
+
+    print("\n[9] Quick model (key fields only)")
+    res["quick_model"] = quick_model.main()
+    return res
 
 
 if __name__ == "__main__":

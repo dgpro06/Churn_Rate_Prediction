@@ -274,6 +274,18 @@ Screenshots: `docs/screenshots/form_empty.png`, `result_high_risk.png`, `result_
 
 ---
 
+### 9.1 Quick prediction and suggested discount (added after the main demo)
+- **Quick model.** Filling most of the form with training medians does not work: with only the top 8 of 18 fields given,
+  the full model's test recall drops to 0.64. So a second XGBoost (same tuned settings) is trained on only 8 key fields,
+  chosen on the training set: fields ranked by permutation importance on the validation folds of a 5-fold CV, then the
+  smallest k (4–10) whose out-of-fold F1 is within 0.01 of the best (k = 8: Tenure, Complain, NumberOfAddress,
+  CashbackAmount, SatisfactionScore, MaritalStatus, WarehouseToHome, OrderAmountHikeFromlastYear). Test set: recall
+  0.857, precision 0.873, F1 0.865, ROC-AUC 0.975 (full model: 0.917 / 0.928 / 0.922 / 0.985). The app uses the full
+  model when every field is given and the quick model otherwise. (`src/quick_model.py`, `reports/quick_model_k_search.csv`)
+- **Suggested discount.** Each prediction includes a discount size from a transparent business rule (`DISCOUNT_POLICY`
+  in `src/config.py`), not learned from data, because the dataset says nothing about how customers respond to offers:
+  < 0.30 → 0%, 0.30–0.60 → 5%, 0.60–0.80 → 10%, ≥ 0.80 → 15%, +5% for customers in their first month, max 20%.
+
 ## 10. Additional analyses (`src/experiments.py`, `notebooks/04_extra_analyses.ipynb`)
 
 These checks were added after the main experiment. They do **not** change the chosen model, its threshold, the app or

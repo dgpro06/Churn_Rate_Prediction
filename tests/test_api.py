@@ -113,14 +113,49 @@ def test_invalid_values_return_422_with_field_name(client, examples, field, valu
     assert any(d["field"] == field for d in body["details"])
 
 
-def test_missing_required_field_and_unknown_field_rejected(client, examples):
+def test_unknown_field_rejected(client, examples):
     customer = _valid(examples)
-    customer.pop("SatisfactionScore")
     customer["Churn"] = 1  # the target must never be accepted as input
     r = client.post("/predict", json=customer)
     assert r.status_code == 422
-    fields = {d["field"] for d in r.json()["details"]}
-    assert {"SatisfactionScore", "Churn"} <= fields
+    assert "Churn" in {d["field"] for d in r.json()["details"]}
+
+
+def _quick_fields(client) -> list[str]:
+    return client.get("/model-info").json()["quick_model"]["fields"]
+
+
+def test_full_model_used_when_all_fields_given(client, examples):
+    body = client.post("/predict", json=examples["high_risk"]["customer"]).json()
+    assert body["model_used"] == "full" and body["fields_used"] == 18
+
+
+def test_quick_model_with_key_fields_only(client, examples):
+    fields = _quick_fields(client)
+    assert 4 <= len(fields) < 18
+    customer = {f: examples["high_risk"]["customer"][f] for f in fields}
+    r = client.post("/predict", json=customer)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["model_used"] == "quick" and body["fields_used"] == len(fields)
+    assert body["risk_level"] == "HIGH"
+    assert {f["feature"] for f in body["top_factors"]} <= set(fields)  # explanations only use given fields
+
+
+def test_missing_key_field_returns_422_with_field_name(client, examples):
+    fields = _quick_fields(client)
+    customer = {f: examples["high_risk"]["customer"][f] for f in fields[1:]}  # drop the most important key field
+    r = client.post("/predict", json=customer)
+    assert r.status_code == 422
+    assert fields[0] in {d["field"] for d in r.json()["details"]}
+
+
+def test_discount_follows_risk(client, examples):
+    high = client.post("/predict", json=examples["high_risk"]["customer"]).json()
+    loyal = client.post("/predict", json=examples["loyal"]["customer"]).json()
+    assert high["suggested_discount"]["percent"] >= 10
+    assert f"{high['suggested_discount']['percent']}% discount" in high["suggested_action"]
+    assert loyal["suggested_discount"]["percent"] == 0
 
 
 def test_batch(client, examples):
@@ -130,6 +165,13 @@ def test_batch(client, examples):
     body = r.json()
     assert body["count"] == 2
     assert [p["risk_level"] for p in body["predictions"]] == ["HIGH", "LOW"]
+
+
+def test_batch_missing_fields_reports_customer_index(client, examples):
+    batch = {"customers": [examples["loyal"]["customer"], {"Tenure": 3}]}
+    r = client.post("/predict/batch", json=batch)
+    assert r.status_code == 422
+    assert any(d["field"].startswith("customers.1.") for d in r.json()["details"])
 
 
 def test_empty_batch_rejected(client):

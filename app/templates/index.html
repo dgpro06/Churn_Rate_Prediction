@@ -28,7 +28,7 @@
     <section id="panel-predict" class="panel" role="tabpanel" aria-labelledby="tab-predict">
       <div class="intro">
         <p>Enter a customer's details to estimate how likely they are to stop buying, why, and what to do about it.
-          Leave a number empty if it is unknown — the model fills it in the same way as during training.</p>
+          The key details are enough for a quick prediction; add the optional details for the full, more accurate model.</p>
         <p class="model-line" id="model-line">Loading model…</p>
       </div>
 
@@ -114,6 +114,12 @@
     <div class="factors">
       <p class="eyebrow factors__title">Top factors</p>
       <ul class="factor-list"></ul>
+    </div>
+    <div class="discount">
+      <p class="eyebrow">Suggested discount</p>
+      <p class="discount__value"></p>
+      <p class="discount__reason"></p>
+      <p class="discount__note">Business rule (adjustable), not learned from the data.</p>
     </div>
     <div class="action">
       <p class="eyebrow">Suggested action</p>

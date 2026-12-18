@@ -159,6 +159,52 @@
       ]
     },
     {
+      "name": "Predict — quick (8 key fields only)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "Real test-set customer who stayed.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"CustomerID\": 2001,\n  \"Tenure\": 1,\n  \"Complain\": 1,\n  \"NumberOfAddress\": 2,\n  \"CashbackAmount\": 120,\n  \"SatisfactionScore\": 3,\n  \"MaritalStatus\": \"Single\",\n  \"WarehouseToHome\": 20,\n  \"OrderAmountHikeFromlastYear\": 14\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"quick model used\", () => { pm.expect(b.model_used).to.eql(\"quick\"); pm.expect(b.fields_used).to.eql(8); });",
+              "pm.test(\"probability between 0 and 1\", () => pm.expect(b.churn_probability).to.be.within(0, 1));",
+              "pm.test(\"discount suggested\", () => pm.expect(b.suggested_discount.percent).to.be.within(0, 100));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Predict — invalid input (expect 422)",
       "request": {
         "method": "POST",

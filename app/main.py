@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from app.predictor import Predictor
+from app.predictor import FULL_REQUIRED, MissingFieldsError, Predictor
 from app.schemas import BatchIn, BatchOut, CustomerIn, PredictionOut
 from src import config
 
@@ -64,6 +64,15 @@ async def readable_validation_error(request: Request, exc: RequestValidationErro
     return JSONResponse(status_code=422, content=jsonable_encoder({"error": "Invalid input", "details": details}))
 
 
+@app.exception_handler(MissingFieldsError)
+async def missing_fields_error(request: Request, exc: MissingFieldsError) -> JSONResponse:
+    """422 in the same format, one line per missing key field (prefixed with the customer index for batches)."""
+    batch = request.url.path.endswith("/batch")
+    details = [{"field": f"customers.{i}.{f}" if batch else f, "message": "Field required (needed for a prediction)"}
+               for i, fields in exc.missing.items() for f in fields]
+    return JSONResponse(status_code=422, content={"error": "Invalid input", "details": details})
+
+
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def index(request: Request):
     return templates.TemplateResponse(request, "index.html", {"title": "CSE440 · Customer Churn Prediction"})
@@ -85,6 +94,11 @@ def model_info(request: Request) -> dict:
         "global_importance", "n_train", "n_test", "sklearn_version", "xgboost_version",
     ]
     info = {k: m.get(k) for k in keys}
+    q = request.app.state.predictor.quick
+    info["full_required_fields"] = FULL_REQUIRED
+    info["quick_model"] = None if q is None else {
+        k: q["metadata"].get(k) for k in ("model_name", "fields", "threshold", "test_metrics", "oof_metrics", "selection")}
+    info["discount_policy"] = config.DISCOUNT_POLICY
     info["figures"] = [{"file": f[0], "url": f"/figures/{f[0]}", "caption": f[1], "wide": len(f) > 2}
                        for f in FIGURES_FOR_REPORT if (config.FIGURES_DIR / f[0]).exists()]
     return info
@@ -92,7 +106,10 @@ def model_info(request: Request) -> dict:
 
 @app.post("/predict", response_model=PredictionOut, tags=["prediction"])
 def predict(customer: CustomerIn, request: Request) -> dict:
-    """Predict churn for one customer."""
+    """Predict churn for one customer.
+
+    Send all fields for the full model, or only the quick model's key fields (see `/model-info` →
+    `quick_model.fields`) for a faster, slightly less accurate prediction."""
     return request.app.state.predictor.predict_one(customer.model_dump())
 
 

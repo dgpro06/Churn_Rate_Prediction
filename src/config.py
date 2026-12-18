@@ -21,6 +21,8 @@ RAW_SHEET: str = "E Comm"  # the other sheet is the data dictionary
 SPLIT_FILE: Path = PROCESSED_DIR / "split.json"
 MODEL_FILE: Path = MODELS_DIR / "churn_model.joblib"
 METADATA_FILE: Path = MODELS_DIR / "model_metadata.json"
+QUICK_MODEL_FILE: Path = MODELS_DIR / "churn_model_quick.joblib"  # same model type, key fields only (src/quick_model.py)
+QUICK_METADATA_FILE: Path = MODELS_DIR / "model_quick_metadata.json"
 
 # --- Reproducibility ---------------------------------------------------------
 RANDOM_STATE: int = 42
@@ -70,4 +72,20 @@ FEATURE_GROUPS: dict[str, list[str]] = {
     "Satisfaction": ["SatisfactionScore", "Complain"],
     "Value": ["CashbackAmount", "CouponUsed", "OrderAmountHikeFromlastYear"],
     "Profile": ["PreferredPaymentMode", "PreferredLoginDevice", "CityTier"],
+}
+
+# --- Suggested retention discount (a BUSINESS RULE, not learned from data) ---
+# The dataset says nothing about how customers react to discounts, so the size of the offer is a
+# transparent, adjustable rule: bigger risk -> bigger offer; new customers (the highest-churn group in
+# the EDA: 52% churn in the first month) get a little extra; never above max_pct.
+DISCOUNT_POLICY: dict = {
+    "tiers": [  # [probability from, discount %] - the highest tier reached applies
+        [0.00, 0],
+        [0.30, 5],
+        [0.60, 10],
+        [0.80, 15],
+    ],
+    "new_customer_months": 1,  # Tenure <= this counts as a new customer
+    "new_customer_bonus_pct": 5,
+    "max_pct": 20,
 }
