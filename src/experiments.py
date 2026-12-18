@@ -15,6 +15,8 @@ Every analysis rebuilds the tuned models from reports/best_params.json and:
 5. Group ablation  - drop one proposal feature group at a time (5-fold CV on the training set).
 6. SMOTE           - class weights vs SMOTE oversampling inside the CV pipeline (training set only).
 7. Ensemble        - soft-voting RF + XGBoost + KNN, threshold from out-of-fold predictions.
+8. Neural network  - a small multilayer perceptron (MLPClassifier), tuned with 5-fold CV on the training
+                     set, threshold from out-of-fold predictions, compared with XGBoost (CI + McNemar).
 
 Decisions (thresholds, calibration, which variant is better) are always made on the TRAINING set with
 cross-validation. Test-set numbers for new variants are reported for information only and were not
@@ -32,7 +34,8 @@ from sklearn.base import clone
 from sklearn.calibration import CalibratedClassifierCV, calibration_curve
 from sklearn.ensemble import VotingClassifier
 from sklearn.metrics import brier_score_loss, f1_score, precision_score, recall_score, roc_auc_score
-from sklearn.model_selection import cross_val_predict, cross_validate, learning_curve
+from sklearn.model_selection import GridSearchCV, cross_val_predict, cross_validate, learning_curve
+from sklearn.neural_network import MLPClassifier
 
 from src import config
 from src.data import get_xy, load_split
@@ -418,6 +421,56 @@ def ensemble_analysis(ctx: dict) -> tuple[pd.DataFrame, np.ndarray, float]:
     return pd.DataFrame(rows), p, t
 
 
+# ------------------------------------------------------------------ 8. neural network
+# Small grid on purpose: 4,058 rows cannot support a big network. MLPClassifier has no class weights,
+# so (like KNN) the class imbalance is handled by the threshold chosen on out-of-fold predictions.
+MLP_GRID = {"model__hidden_layer_sizes": [(16,), (32,), (64,), (128,), (32, 16), (64, 32), (128, 64)],
+            "model__alpha": [1e-5, 1e-4, 1e-3, 1e-2, 1e-1]}
+
+
+def mlp_model() -> MLPClassifier:
+    return MLPClassifier(activation="relu", solver="adam", early_stopping=True, validation_fraction=0.1,
+                         n_iter_no_change=20, max_iter=1000, random_state=config.RANDOM_STATE)
+
+
+def neural_network_analysis(ctx: dict) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Tune an MLP on the training set (5-fold CV, F1), pick its threshold on out-of-fold predictions,
+    then compare it with the chosen model on the same test set: metrics, 95% bootstrap CI and McNemar."""
+    search = GridSearchCV(ctx["setup"].pipeline(mlp_model()), MLP_GRID, scoring="f1", cv=CV, n_jobs=-1)
+    search.fit(ctx["X_tr"], ctx["y_tr"])
+    pipe = search.best_estimator_
+    oof = cross_val_predict(clone(pipe), ctx["X_tr"], ctx["y_tr"], cv=CV, method="predict_proba", n_jobs=-1)[:, 1]
+    t, _ = choose_threshold(ctx["y_tr"], oof)
+    p = pipe.predict_proba(ctx["X_te"])[:, 1]
+
+    best = ctx["best_name"]
+    oof_best = cross_val_predict(clone(ctx["models"][best]), ctx["X_tr"], ctx["y_tr"], cv=CV,
+                                 method="predict_proba", n_jobs=-1)[:, 1]
+    y, idx, fns = ctx["y_te"], bootstrap_indices(ctx["y_te"]), _metric_fns()
+    rows = []
+    for name, o, tp, test_p in (("Neural network (MLP)", oof, t, p),
+                                (best, oof_best, ctx["thresholds"][best], ctx["proba"][best])):
+        cvm, tm = compute_metrics(ctx["y_tr"], o, tp), compute_metrics(y, test_p, tp)
+        row = {"model": name, "threshold": tp, "oof_recall": cvm["recall"], "oof_f1": cvm["f1"],
+               "oof_roc_auc": cvm["roc_auc"], "test_accuracy": tm["accuracy"], "test_precision": tm["precision"],
+               "test_recall": tm["recall"], "test_f1": tm["f1"], "test_roc_auc": tm["roc_auc"]}
+        for m in ("f1", "roc_auc"):
+            s_ = np.array([fns[m](y[i], test_p[i], tp) for i in idx])
+            row[f"test_{m}_ci_low"], row[f"test_{m}_ci_high"] = np.percentile(s_, 2.5), np.percentile(s_, 97.5)
+        rows.append(row)
+
+    right_best = (ctx["proba"][best] >= ctx["thresholds"][best]).astype(int) == y
+    right_mlp = (p >= t).astype(int) == y
+    b, c = int((right_best & ~right_mlp).sum()), int((~right_best & right_mlp).sum())
+    pval = binomtest(min(b, c), b + c, 0.5).pvalue if b + c else 1.0
+    params = {k.replace("model__", ""): (list(v) if isinstance(v, tuple) else v) for k, v in search.best_params_.items()}
+    mc = pd.DataFrame([{"comparison": f"{best} vs Neural network (MLP)", "only_best_right": b,
+                        "only_mlp_right": c, "p_value": pval, "significant_at_0.05": pval < 0.05}])
+    info = {"best_params": params, "cv_f1_of_best_params": search.best_score_, "threshold": t,
+            "n_iter": int(pipe[-1].n_iter_)}
+    return pd.DataFrame(rows), mc, info
+
+
 # ------------------------------------------------------------------ run everything
 def main() -> dict:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -430,7 +483,7 @@ def main() -> dict:
         df.round(4).to_csv(OUT_DIR / f"{name}.csv", index=False)
         out[name] = df
 
-    print("[1/7] Bootstrap confidence intervals + McNemar tests")
+    print("[1/8] Bootstrap confidence intervals + McNemar tests")
     ci, diffs = bootstrap_ci(ctx)
     save_csv(ci, "bootstrap_ci")
     save_csv(diffs, "bootstrap_paired_differences")
@@ -439,7 +492,7 @@ def main() -> dict:
     print(diffs.round(3).to_string(index=False))
     print(out["mcnemar_tests"].round(4).to_string(index=False))
 
-    print("[2/7] Calibration")
+    print("[2/8] Calibration")
     brier, bands, cal = calibration_analysis(ctx)
     save_csv(brier, "calibration_brier")
     save_csv(bands, "calibration_risk_bands")
@@ -447,7 +500,7 @@ def main() -> dict:
     print(brier[["model", "brier", "mean_predicted", "threshold", "recall", "precision", "f1", "roc_auc"]].round(3).to_string(index=False))
     print(bands.round(3).to_string(index=False))
 
-    print("[3/7] Cumulative gains and expected cost")
+    print("[3/8] Cumulative gains and expected cost")
     save_csv(gains_table(ctx), "cumulative_gains")
     plot_gains(ctx)
     cost, _ = cost_analysis(ctx)
@@ -456,26 +509,35 @@ def main() -> dict:
     print(out["cumulative_gains"].query("top_pct_contacted in (10, 20)").round(1).to_string(index=False))
     print(cost.round(3).to_string(index=False))
 
-    print("[4/7] Learning curve")
+    print("[4/8] Learning curve")
     lc = learning_curve_analysis(ctx)
     save_csv(lc, "learning_curve")
     plot_learning_curve(lc, ctx["best_name"])
     print(lc.round(3).to_string(index=False))
 
-    print("[5/7] Feature-group ablation")
+    print("[5/8] Feature-group ablation")
     abl = group_ablation(ctx)
     save_csv(abl, "group_ablation")
     plot_ablation(abl)
     print(abl.drop(columns="dropped_columns").round(4).to_string(index=False))
 
-    print("[6/7] SMOTE vs class weights")
+    print("[6/8] SMOTE vs class weights")
     save_csv(smote_comparison(ctx), "smote_vs_class_weights")
     print(out["smote_vs_class_weights"].round(4).to_string(index=False))
 
-    print("[7/7] Soft-voting ensemble")
+    print("[7/8] Soft-voting ensemble")
     ens, _, _ = ensemble_analysis(ctx)
     save_csv(ens, "ensemble")
     print(ens.round(4).to_string(index=False))
+
+    print("[8/8] Neural network (MLP)")
+    nn, nn_mc, nn_info = neural_network_analysis(ctx)
+    save_csv(nn, "neural_network")
+    save_csv(nn_mc, "neural_network_mcnemar")
+    (OUT_DIR / "neural_network_params.json").write_text(json.dumps(nn_info, indent=2, default=float), encoding="utf-8")
+    print(nn_info)
+    print(nn.round(4).to_string(index=False))
+    print(nn_mc.round(4).to_string(index=False))
     plt.close("all")
     print(f"\nSaved tables to {OUT_DIR.relative_to(config.ROOT_DIR)} and figures exp_*.png to reports/figures")
     return out

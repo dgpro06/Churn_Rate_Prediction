@@ -1,0 +1,2 @@
+comparison,only_best_right,only_mlp_right,p_value,significant_at_0.05
+XGBoost vs Neural network (MLP),43,9,0.0,True

@@ -117,7 +117,7 @@ costs a small retention offer.
   <img src="reports/figures/permutation_importance_best.png" width="48%" alt="Permutation importance">
 </p>
 
-### Extra analyses (`python -m src.experiments`, about 5 minutes)
+### Extra analyses (`python -m src.experiments`, about 6 minutes)
 
 Run after training. They add evidence around the chosen model without changing it (decisions use training-set CV only):
 
@@ -129,6 +129,7 @@ Run after training. They add evidence around the chosen model without changing i
 | Would more data help? | Likely: CV F1 is still rising at full training size (0.611 → 0.875). |
 | Which feature group matters most? | Activity (mainly Tenure) and Satisfaction (mainly Complain); Value matters least. |
 | SMOTE or ensemble better? | No: SMOTE lowered XGBoost CV F1 (0.854 vs 0.879); a soft-voting RF+XGBoost+KNN ensemble scored 0.870. |
+| Would a neural network do better? | No: a tuned MLP (hidden layers 64, 32) reached test F1 0.829 vs 0.922 for XGBoost; McNemar p < 0.001. |
 
 Details: section 10 of the report material and `notebooks/04_extra_analyses.ipynb`.
 

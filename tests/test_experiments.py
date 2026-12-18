@@ -31,3 +31,12 @@ def test_expected_cost():
 
 def test_every_engineered_feature_lists_its_inputs():
     assert set(ENGINEERED_INPUTS) == set(ALL_ENGINEERED)
+
+
+def test_mlp_grid_matches_pipeline_and_is_seeded():
+    from src.experiments import MLP_GRID, mlp_model
+    from src.train import FeatureSetup
+
+    pipe = FeatureSetup().pipeline(mlp_model())
+    pipe.set_params(**{k: v[0] for k, v in MLP_GRID.items()})  # raises if a grid key is not a pipeline parameter
+    assert mlp_model().random_state == 42 and mlp_model().early_stopping

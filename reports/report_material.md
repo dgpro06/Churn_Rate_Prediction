@@ -382,6 +382,26 @@ Out-of-fold on the training set the ensemble scored F1 0.870 (recall 0.863) vs 0
 by our rule it is **not** better and was not adopted. (For information only: on the test set it had recall 0.929,
 F1 0.915, ROC-AUC 0.993.)
 
+### 10.8 Neural network (multilayer perceptron)
+To test the "deep learning" idea from our future work, we trained a small feed-forward neural network
+(scikit-learn `MLPClassifier`, ReLU, Adam, early stopping, seed 42) inside the **same pipeline** (same imputation, scaling,
+one-hot encoding and engineered features). It was tuned with 5-fold CV on the training set (scoring F1) over hidden layers
+{(16), (32), (64), (128), (32,16), (64,32), (128,64)} × L2 penalty α ∈ {1e-5 … 1e-1}. Best: **two hidden layers (64, 32),
+α = 1e-4**. The network has no class-weight option, so (like KNN) the imbalance is handled by the threshold chosen on
+out-of-fold training predictions: **0.21**.
+
+| Model | OOF F1 (train CV) | OOF ROC-AUC | Test recall | Test precision | Test F1 (95% CI) | Test ROC-AUC (95% CI) |
+|---|---|---|---|---|---|---|
+| Neural network (64, 32) | 0.716 | 0.930 | 0.863 | 0.797 | 0.829 (0.788–0.867) | 0.978 (0.969–0.987) |
+| XGBoost (chosen) | 0.879 | 0.976 | 0.917 | 0.928 | 0.922 (0.892–0.950) | 0.985 (0.973–0.995) |
+
+McNemar test on the same 1,015 test customers: XGBoost was right where the network was wrong 43 times, the reverse
+9 times (**p < 0.001**), so XGBoost is significantly better. The network would rank below KNN and Random Forest and
+above the Decision Tree on test F1. It meets the recall target (0.86 ≥ 0.80) but with many more false alarms. This matches
+what is commonly seen on small tabular datasets (4,058 rows, 18 columns): tree ensembles beat neural networks, which
+need far more data. The network was therefore **not adopted**; it is reported as an extra comparison, not one of the five
+proposal models.
+
 ## 11. Limitations
 - **One dataset, one company:** a single public, anonymous dataset, so results may not generalise to other shops or markets.
 - **Snapshot, no time dimension:** we cannot see behaviour over time, so this is not true real-time churn prediction, and
@@ -398,7 +418,7 @@ F1 0.915, ROC-AUC 0.993.)
 - **Local demo only:** not a hosted, monitored production system.
 
 ## 12. Future work
-Advanced models (deep learning, stacked ensembles) · more training data (the learning curve has not levelled off) · full hosted web deployment ·
+Larger neural networks only if much more data becomes available (a small MLP lost clearly to XGBoost, section 10.8) · stacked ensembles · more training data (the learning curve has not levelled off) · full hosted web deployment ·
 real-time scoring as new customer data arrives, with retraining and drift monitoring · a retention recommender that
 suggests the best offer for each customer.
 
